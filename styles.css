@@ -250,6 +250,9 @@ a { color: var(--accent); }
 .field textarea { resize: vertical; min-height: 110px; }
 .field select:focus, .field input:focus, .field textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
 .field .is-invalid { border-color: var(--coral); }
+.field select:disabled { opacity: .6; }
+.hint.is-ok { color: #1E7A4C; font-weight: 600; }
+.hint.is-bad { color: #9A2A12; font-weight: 600; }
 .hint { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .seg label { margin: 0; }

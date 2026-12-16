@@ -34,13 +34,16 @@
   }
 
   var data = LIVE ? {
-    members: function () { return api("team_members?select=name&order=name.asc").then(function (r) { return r.map(function (x) { return x.name; }); }); },
+    members: function (c) {
+      return api("rpc/get_members", { method: "POST", body: JSON.stringify({ p_code: c }) })
+        .then(function (r) { return (r || []).map(function (x) { return typeof x === "string" ? x : (x.get_members || x.name); }); });
+    },
     facts: function () { return api("facts?select=id,author,about,body,created_at&order=created_at.desc&limit=500"); },
     add: function (f) {
       return api("rpc/add_fact", { method: "POST", body: JSON.stringify({ p_author: f.author, p_about: f.about, p_body: f.body, p_code: f.code }) });
     }
   } : {
-    members: function () { return Promise.resolve(DEMO_MEMBERS.slice()); },
+    members: function (c) { return c.trim().toLowerCase() === DEMO_CODE ? Promise.resolve(DEMO_MEMBERS.slice()) : Promise.reject(new Error("codigo_invalido")); },
     facts: function () {
       try { return Promise.resolve(JSON.parse(localStorage.getItem(DEMO_KEY)) || []); } catch (e) { return Promise.resolve([]); }
     },
@@ -151,7 +154,7 @@
     openBtn.hidden = true;
     openBtn.setAttribute("aria-expanded", "true");
     if (scroll) $("#participa").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    setTimeout(function () { (author.value ? (code.value ? body : code) : author).focus({ preventScroll: true }); }, scroll ? 450 : 0);
+    setTimeout(function () { (!code.value ? code : (author.value ? body : author)).focus({ preventScroll: true }); }, scroll ? 450 : 0);
   }
   function closeForm() {
     form.hidden = true;
@@ -171,6 +174,42 @@
 
   body.addEventListener("input", function () { count.textContent = body.value.length; body.classList.remove("is-invalid"); });
   [author, code].forEach(function (el) { el.addEventListener("input", function () { el.classList.remove("is-invalid"); hideError(); }); });
+
+  /* Names only arrive after the server accepts the team code */
+  var codeHint = $("#code-hint");
+  var HINT_DEFAULT = codeHint.textContent;
+  var membersFor = null, membersSeq = 0, codeTimer;
+  function setHint(text, cls) { codeHint.textContent = text; codeHint.className = "hint" + (cls ? " " + cls : ""); }
+  function lockAuthor(text) {
+    var o = document.createElement("option"); o.value = ""; o.textContent = text;
+    author.replaceChildren(o); author.disabled = true;
+  }
+  function loadMembers() {
+    var c = code.value.trim();
+    if (c === membersFor) return Promise.resolve();
+    membersFor = null;
+    if (!c) { lockAuthor("Primeiro, o código da equipa"); setHint(HINT_DEFAULT); return Promise.resolve(); }
+    var seq = ++membersSeq;
+    lockAuthor("A verificar o código…");
+    return withTimeout(data.members(c), 10000).then(function (names) {
+      if (seq !== membersSeq) return;
+      membersFor = c;
+      names = names.slice().sort(function (a, b) { return a.localeCompare(b, "pt"); });
+      var first = document.createElement("option"); first.value = ""; first.textContent = "Escolhe o teu nome";
+      author.replaceChildren(first);
+      names.forEach(function (n) { var o = document.createElement("option"); o.value = n; o.textContent = n; author.append(o); });
+      author.disabled = false;
+      try { var saved = localStorage.getItem("jal-author"); if (saved && names.indexOf(saved) >= 0) author.value = saved; } catch (_) {}
+      setHint("Código certo ✓ Agora escolhe o teu nome.", "is-ok");
+    }).catch(function (err) {
+      if (seq !== membersSeq) return;
+      lockAuthor("Primeiro, o código da equipa");
+      if (String(err.message).indexOf("codigo_invalido") >= 0) setHint("Esse não é o código da equipa.", "is-bad");
+      else setHint("Não foi possível verificar o código. Tenta outra vez.", "is-bad");
+    });
+  }
+  code.addEventListener("input", function () { clearTimeout(codeTimer); codeTimer = setTimeout(loadMembers, 600); });
+  code.addEventListener("change", function () { clearTimeout(codeTimer); loadMembers(); });
 
   function showError(msg, field) {
     errBox.textContent = msg; errBox.hidden = false;
@@ -194,8 +233,9 @@
       about: (form.querySelector('input[name="about"]:checked') || {}).value || "jal",
       body: body.value.trim()
     };
-    if (!payload.author) return showError("Escolhe o teu nome na lista.", author);
     if (!payload.code) return showError("Falta o código da equipa.", code);
+    if (membersFor === null) return showError("Confirma o código da equipa primeiro.", code);
+    if (!payload.author) return showError("Escolhe o teu nome na lista.", author);
     if (payload.body.length < 3) return showError("Escreve o teu fun fact (pelo menos 3 caracteres).", body);
 
     submit.disabled = true; submit.textContent = "A publicar…";
@@ -256,17 +296,7 @@
     document.body.prepend(banner);
   }
 
-  withTimeout(data.members(), 10000).then(function (names) {
-    names.forEach(function (n) { var o = document.createElement("option"); o.value = n; o.textContent = n; author.append(o); });
-    try {
-      var saved = localStorage.getItem("jal-author");
-      if (saved && names.indexOf(saved) >= 0) author.value = saved;
-      var savedCode = localStorage.getItem("jal-code");
-      if (savedCode) code.value = savedCode;
-    } catch (_) {}
-  }).catch(function () {
-    var o = document.createElement("option"); o.value = ""; o.textContent = "Não foi possível carregar os nomes"; author.replaceChildren(o);
-  });
+  try { var savedCode = localStorage.getItem("jal-code"); if (savedCode) { code.value = savedCode; loadMembers(); } } catch (_) {}
 
   loadFacts(false);
   setInterval(function () { if (document.visibilityState === "visible") loadFacts(true); }, 45000);
