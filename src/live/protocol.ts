@@ -53,6 +53,8 @@ export interface LiveState {
   readonly sides: SidesState;
   readonly scores: readonly number[];
   readonly missionsOn: boolean;
+  /** The names of who is connected right now. */
+  readonly online: readonly string[];
 }
 
 export interface Mission {

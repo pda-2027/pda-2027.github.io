@@ -3,6 +3,7 @@ import { useParty } from "../party/party.ts";
 import { teamName } from "../party/teams.ts";
 import { Connecting } from "./Connecting.tsx";
 import { useLive } from "./live.ts";
+import { Online } from "./Online.tsx";
 import type { TriviaState, TriviaStep } from "./protocol.ts";
 
 const WAITING_TEXT: Readonly<Record<string, string>> = {
@@ -27,7 +28,7 @@ export function Trivia(): JSX.Element {
               <Question trivia={state().trivia} />
             </Show>
             <Show when={state().host} fallback={<Buzzer trivia={state().trivia} />}>
-              <HostControls trivia={state().trivia} />
+              <HostControls trivia={state().trivia} online={state().online} />
             </Show>
           </>
         )}
@@ -83,7 +84,7 @@ function findObstacle(team: number | null, lockedTeams: readonly number[]): stri
   return "";
 }
 
-function HostControls(props: TriviaProps): JSX.Element {
+function HostControls(props: TriviaProps & { readonly online: readonly string[] }): JSX.Element {
   const live = useLive();
   let changedAt = 0;
   createEffect(on(() => [props.trivia.phase, props.trivia.position], () => {
@@ -100,6 +101,7 @@ function HostControls(props: TriviaProps): JSX.Element {
     <div class="narrator">
       <h3>Apresentador</h3>
       <p>{describeHostRole(props.trivia)}</p>
+      <Show when={!props.trivia.question}><Online names={props.online} /></Show>
       <div class="row">
         <Switch fallback={
           <button type="button" class="btn" id="triviaStart" onClick={() => take("start")}>
