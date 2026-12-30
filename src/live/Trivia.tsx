@@ -1,6 +1,7 @@
 import { createEffect, Match, on, Show, Switch, type JSX } from "solid-js";
 import { useParty } from "../party/party.ts";
 import { teamName } from "../party/teams.ts";
+import { Connecting } from "./Connecting.tsx";
 import { useLive } from "./live.ts";
 import type { TriviaState, TriviaStep } from "./protocol.ts";
 
@@ -33,11 +34,6 @@ export function Trivia(): JSX.Element {
       </Show>
     </div>
   );
-}
-
-function Connecting(): JSX.Element {
-  const live = useLive();
-  return <Show when={live.isAvailable}><p class="wait">A ligar aos jogos ao vivo…</p></Show>;
 }
 
 /** The buzzer waits on stage with its lights off. */
