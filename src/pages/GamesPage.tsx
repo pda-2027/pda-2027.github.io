@@ -1,10 +1,10 @@
 import { For, type JSX } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { Mafia } from "../games/Mafia.tsx";
-import { Suggestions } from "../games/Suggestions.tsx";
-import { Timer } from "../games/Timer.tsx";
 import { useLive } from "../live/live.ts";
 import { Missions } from "../live/Missions.tsx";
+import { isPlaying } from "../live/sides-result.ts";
+import { Sides } from "../live/Sides.tsx";
 import { Trivia } from "../live/Trivia.tsx";
 import { addressOf, openGame, type GameId } from "../ui/navigation.ts";
 
@@ -19,12 +19,10 @@ interface Game {
 const GAMES: readonly Game[] = [
   { id: "trivia", name: "Trivia: trends de 2026", color: "--lime", play: Trivia,
     text: "Memes, músicas, séries e tudo o que não saiu do feed este ano." },
-  { id: "words", name: "Palavras em 30 segundos", color: "--pink", play: Words,
-    text: "As categorias são vocês que escolhem. Só o admin vê as sugestões, para ninguém ir a pensar nelas." },
+  { id: "sides", name: "De Que Lado Estás?", color: "--pink", play: Sides,
+    text: "Vota em segredo antes que o tempo acabe. A minoria paga: um gole do que quiser ou um castigo à escolha da sala." },
   { id: "mafia", name: "Máfia", color: "--coral", play: Mafia,
     text: "A cidade adormece, os mafiosos acordam. De dia, todos votam em quem acham que está a mentir." },
-  { id: "wavelength", name: "Wavelength", color: "--cyan", play: Wavelength,
-    text: "Uma pessoa vê um ponto secreto numa escala e dá uma pista. A equipa tenta acertar no sítio." },
   { id: "missions", name: "Missões secretas", color: "--violet", play: Missions,
     text: "Uma missão só tua, a noite toda. Cumpre\u2011a sem ninguém dar por isso e ganha um ponto para a equipa." },
 ];
@@ -33,7 +31,11 @@ const GAMES: readonly Game[] = [
 export function GamesPage(): JSX.Element {
   const live = useLive();
   const isOnBoard = (game: Game): boolean => game.id !== "missions" || live.state() !== null;
-  const isAsking = (game: Game): boolean => game.id === "trivia" && Boolean(live.state()?.trivia.question);
+  const isAsking = (game: Game): boolean => {
+    const state = live.state();
+    if (!state) return false;
+    return (game.id === "trivia" && state.trivia.question !== null) || (game.id === "sides" && isPlaying(state.sides));
+  };
   return (
     <>
       <div id="lobbyPage">
@@ -59,12 +61,4 @@ export function GamesPage(): JSX.Element {
       </div>
     </>
   );
-}
-
-function Words(): JSX.Element {
-  return <><Timer /><Suggestions /></>;
-}
-
-function Wavelength(): JSX.Element {
-  return <div class="dial"><b>Frio</b><b>Quente</b></div>;
 }

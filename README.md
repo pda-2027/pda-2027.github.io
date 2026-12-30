@@ -18,8 +18,8 @@ For that, the Source option in Settings → Pages must be "GitHub Actions".
 | Folder | What it has |
 | --- | --- |
 | `src/party` | The party: people, teams, database |
-| `src/live` | Live games: connection, trivia, missions |
-| `src/games` | Words and Mafia |
+| `src/live` | Live games: connection, trivia, De Que Lado Estás?, missions |
+| `src/games` | Mafia |
 | `src/pages` | The entrance and the four tabs |
 | `src/sky` | The lights that spell names |
 | `src/ui` | Shared pieces |

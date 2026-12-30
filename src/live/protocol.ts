@@ -19,10 +19,38 @@ export interface TriviaState {
   readonly lockedTeams: readonly number[];
 }
 
+export type Side = "left" | "right";
+export type SidesPhase = "idle" | "open" | "revealed" | "finished";
+export type SidesStep = "start" | "next" | "stop";
+
+/** The names on each side, and of those who let the time run out. */
+export interface SidesResult {
+  readonly left: readonly string[];
+  readonly right: readonly string[];
+  readonly missing: readonly string[];
+}
+
+export interface SidesState {
+  readonly phase: SidesPhase;
+  readonly round: number;
+  readonly total: number;
+  readonly question: string;
+  readonly left: string;
+  readonly right: string;
+  readonly remainingMs: number;
+  readonly lengthMs: number;
+  readonly votes: number;
+  readonly mine: Side | null;
+  /** Whether this phone's person has to pay if they do not vote. */
+  readonly isIn: boolean;
+  readonly result: SidesResult | null;
+}
+
 export interface LiveState {
   readonly type: "state";
   readonly host: boolean;
   readonly trivia: TriviaState;
+  readonly sides: SidesState;
   readonly scores: readonly number[];
   readonly missionsOn: boolean;
 }
@@ -52,6 +80,8 @@ export type PhoneMessage =
   | { readonly type: "ping" }
   | (Identity & { readonly type: "hello" })
   | { readonly type: "buzz"; readonly position: number }
+  | { readonly type: "vote"; readonly side: Side; readonly round: number }
+  | { readonly type: "sides"; readonly step: SidesStep; readonly round: number }
   | { readonly type: "trivia"; readonly step: TriviaStep; readonly position: number }
   | { readonly type: "score"; readonly team: number; readonly delta: 1 | -1 }
   | { readonly type: "score_reset" | "teams_drawn" | "mission" }
@@ -69,6 +99,7 @@ const REFUSALS: Readonly<Record<string, string>> = {
   sem_sessao: "Ainda estamos a ligar. Tenta outra vez.",
   sem_equipas: "Falta sortear as equipas.",
   tarde_demais: "Alguém foi mais rápido.",
+  votacao_fechada: "O tempo acabou.",
 };
 
 /** The sentence for a refusal, or nothing when the player does not need to know. */

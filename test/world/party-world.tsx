@@ -1,7 +1,7 @@
 import { cleanup, render } from "@solidjs/testing-library";
 import { vi } from "vitest";
 import { App } from "../../src/App.tsx";
-import type { LiveState, TriviaState } from "../../src/live/protocol.ts";
+import type { LiveState, SidesState, TriviaState } from "../../src/live/protocol.ts";
 import type { PartyApi } from "../../src/party/api.ts";
 import type { PartyData, Player, Role } from "../../src/party/types.ts";
 import { FakeSocket } from "./fake-socket.ts";
@@ -109,9 +109,15 @@ export function submit(selector: string): void {
 
 const IDLE: TriviaState = { phase: "idle", position: 0, total: 15, question: null, answer: null, buzz: null, lockedTeams: [] };
 
-export function liveState(changes: Partial<Omit<LiveState, "trivia">> & { readonly trivia?: Partial<TriviaState> } = {}): LiveState {
-  const { trivia, ...rest } = changes;
-  return { type: "state", host: false, scores: [0, 0, 0], missionsOn: true, ...rest, trivia: { ...IDLE, ...trivia } };
+const NO_SIDES: SidesState = {
+  phase: "idle", round: 0, total: 0, question: "", left: "", right: "", remainingMs: 0, lengthMs: 15_000, votes: 0, mine: null, isIn: false, result: null,
+};
+
+type LiveChanges = Partial<Omit<LiveState, "trivia" | "sides">> & { readonly trivia?: Partial<TriviaState>; readonly sides?: Partial<SidesState> };
+
+export function liveState(changes: LiveChanges = {}): LiveState {
+  const { trivia, sides, ...rest } = changes;
+  return { type: "state", host: false, scores: [0, 0, 0], missionsOn: true, ...rest, trivia: { ...IDLE, ...trivia }, sides: { ...NO_SIDES, ...sides } };
 }
 
 export function connect(state: LiveState): FakeSocket {

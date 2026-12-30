@@ -1,10 +1,11 @@
 import { createContext, createEffect, createMemo, on, onCleanup, onMount, useContext, type Accessor } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
 import type { Party } from "../party/party.ts";
-import { callToGame } from "../ui/navigation.ts";
+import { callToGame, goToTab } from "../ui/navigation.ts";
 import { showToast } from "../ui/toast.ts";
 import { Connection } from "./connection.ts";
 import { createMissionView } from "./mission-view.ts";
+import { isPlaying } from "./sides-result.ts";
 import { explainRefusal, type Identity, type LiveState, type Mission, type PhoneMessage, type ServerMessage } from "./protocol.ts";
 
 export interface Live {
@@ -24,6 +25,7 @@ export function createLive(party: Party, url = ""): Live {
   const mission = createMissionView();
   const connection = url ? new Connection(url, { onMessage: receive, onDrop: () => setStore("state", null) }) : null;
   let wasAsking = false;
+  let wasChoosing = false;
 
   const identity = createMemo<Identity | null>(() => {
     const me = party.me();
@@ -47,14 +49,18 @@ export function createLive(party: Party, url = ""): Live {
     else if (message.type === "refused") sayRefusal(message.code);
   }
 
-  /** A new round brings trivia to everyone's stage. A phone that only reconnected stays where it was. */
+  /** A new game goes on everyone's stage. A phone that only reconnected stays where it was. */
   function follow(state: LiveState): void {
     if (!party.me()) return;
     const isAsking = state.trivia.question !== null;
     const isNewRound = isAsking && !wasAsking;
     wasAsking = isAsking;
+    const isChoosing = isPlaying(state.sides);
+    const isNewGame = isChoosing && !wasChoosing;
+    wasChoosing = isChoosing;
     setStore("state", reconcile(state));
     if (isNewRound) callToGame("trivia", "A trivia começou. Vê em Jogos.");
+    if (isNewGame) bringToSides();
   }
 
   function send(message: PhoneMessage): boolean {
@@ -64,6 +70,12 @@ export function createLive(party: Party, url = ""): Live {
   }
 
   return { isAvailable: connection !== null, state: () => store.state, mission: mission.current, hideMission: mission.hide, send };
+}
+
+/** Nobody has time to look for a question that lasts 15 seconds, so this game also brings its page. */
+function bringToSides(): void {
+  goToTab("games");
+  callToGame("sides", "");
 }
 
 function sayRefusal(code: string): void {
