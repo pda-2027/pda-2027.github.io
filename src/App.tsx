@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/solid-query";
-import { createEffect, createSignal, For, Match, on, Show, Switch, untrack, type Accessor, type JSX } from "solid-js";
+import { createEffect, createSignal, For, Match, on, onCleanup, Show, Switch, untrack, type Accessor, type JSX } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { config } from "./config.ts";
-import { createLive, LiveContext } from "./live/live.ts";
+import { createLive, LiveContext, type Live } from "./live/live.ts";
 import { Entrance } from "./pages/Entrance.tsx";
 import { GamesPage } from "./pages/GamesPage.tsx";
 import { HostDialog } from "./pages/HostDialog.tsx";
@@ -14,10 +14,11 @@ import { createApi, isDemo, type PartyApi } from "./party/api.ts";
 import { createParty, PartyContext, useParty, type Party } from "./party/party.ts";
 import { createCountdown } from "./ui/countdown.ts";
 import { burst, useFireworksCanvas } from "./ui/fireworks.ts";
-import { callToGame, currentTab, followAddress, goToTab, openGame, TABS, type Tab } from "./ui/navigation.ts";
+import { callToGame, currentTab, followAddress, goToTab, heldGame, holdOnGame, openGame, TABS, type Tab } from "./ui/navigation.ts";
 import { toastText } from "./ui/toast.ts";
 
 const LAST_SECONDS = 10;
+const MIDNIGHT_BREAK_MS = 90_000;
 
 interface AppProps {
   /** Where the party lives. Tests bring their own. */
@@ -38,6 +39,7 @@ function PartyApp(props: Required<AppProps>): JSX.Element {
   followAddress();
   callPlayersToMafia(party);
   celebrateMidnight(secondsLeft);
+  holdDuringGames(live, createMidnightBreak(secondsLeft));
   dressThePage(party, secondsLeft);
   return (
     <ApiContext.Provider value={api}>
@@ -69,7 +71,7 @@ function Pages(props: { readonly secondsLeft: Accessor<number> }): JSX.Element {
   return (
     <div class="app" id="app">
       <Header />
-      <TabBar />
+      <Show when={!heldGame()}><TabBar /></Show>
       <main>
         <For each={TABS}>
           {({ id }) => <section id={`${id}Page`} role="tabpanel" aria-labelledby={`t-${id}`} hidden={currentTab() !== id}><Dynamic component={pages[id]} /></section>}
@@ -138,6 +140,25 @@ function callPlayersToMafia(party: Party): void {
   }));
 }
 
+/** While the host has a game on every phone, guests see that game and nothing else. */
+function holdDuringGames(live: Live, isMidnight: Accessor<boolean>): void {
+  createEffect(() => holdOnGame(isMidnight() ? null : live.heldGame()));
+  onCleanup(() => holdOnGame(null));
+}
+
+/** No game stands between anyone and the countdown. */
+function createMidnightBreak(secondsLeft: Accessor<number>): Accessor<boolean> {
+  const [isMidnight, setIsMidnight] = createSignal(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  createEffect(on(() => secondsLeft() > 0 && secondsLeft() <= LAST_SECONDS, (isFinal) => {
+    if (!isFinal) return;
+    setIsMidnight(true);
+    timer = setTimeout(() => setIsMidnight(false), MIDNIGHT_BREAK_MS);
+  }));
+  onCleanup(() => clearTimeout(timer));
+  return isMidnight;
+}
+
 /** Brings everyone back to the countdown for the last ten seconds, once, and sets off the fireworks. */
 function celebrateMidnight(secondsLeft: Accessor<number>): void {
   createEffect(on(() => secondsLeft() > 0 && secondsLeft() <= LAST_SECONDS, (isFinal) => {
@@ -153,6 +174,7 @@ function dressThePage(party: Party, secondsLeft: Accessor<number>): void {
   createEffect(() => {
     document.body.classList.toggle("is-host", party.isHost());
     document.body.classList.toggle("at-gate", !party.me() && !party.isOpening());
+    document.body.classList.toggle("is-held", heldGame() !== null);
     document.body.classList.toggle("is-2027", secondsLeft() === 0);
     document.body.dataset.tab = currentTab();
     document.body.dataset.stage = openGame() ?? "lobby";

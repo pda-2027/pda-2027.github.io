@@ -12,7 +12,7 @@ export function Online(props: OnlineProps): JSX.Element {
   return (
     <div class="online" role="status">
       <p><b>{`Ligados agora (${props.names.length}):`}</b>{` ${props.names.join(", ")}`}</p>
-      <Show when={missing().length > 0}><p><b>Por ligar:</b>{` ${missing().join(", ")}. Têm de abrir o site no telemóvel.`}</p></Show>
+      <Show when={missing().length > 0}><p><b>Por ligar:</b>{` ${missing().join(", ")}`}</p></Show>
     </div>
   );
 }

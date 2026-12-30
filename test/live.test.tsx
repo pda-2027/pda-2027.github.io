@@ -21,7 +21,7 @@ function triviaIn(phase: TriviaPhase, isHost: boolean, lockedTeams: readonly num
   const isAsking = phase !== "idle" && phase !== "finished";
   const isAnswerSent = isAsking && (isHost || phase === "revealed");
   const buzz = phase === "buzzed" ? { player: "p2", name: "Bruno", team: 2 } : null;
-  return liveState({ host: isHost, trivia: { phase, question: isAsking ? "Que ano é?" : null, answer: isAnswerSent ? "2026" : null, buzz, lockedTeams } });
+  return liveState({ host: isHost, stage: phase === "idle" ? null : "trivia", trivia: { phase, question: isAsking ? "Que ano é?" : null, answer: isAnswerSent ? "2026" : null, buzz, lockedTeams } });
 }
 
 describe("trivia, in every state a phone can be told about", () => {
@@ -55,21 +55,6 @@ describe("trivia, in every state a phone can be told about", () => {
 });
 
 describe("trivia, between the server and the phone", () => {
-  test("a new round brings trivia to the stage, but a reconnection does not", async () => {
-    await openApp(createWorld(), { tab: "wall" });
-    const first = connect(triviaIn("idle", false));
-    first.say(triviaIn("open", false));
-    expect(document.body.dataset.stage).toBe("trivia");
-    expect(get("#toast").textContent).toBe("A trivia começou. Vê em Jogos.");
-
-    location.hash = "#play-mafia";
-    window.dispatchEvent(new HashChangeEvent("hashchange"));
-    first.close();
-    await settle(1000);
-    connect(triviaIn("open", false));
-    expect(document.body.dataset.stage).toBe("mafia");
-  });
-
   test("a double tap only counts once", async () => {
     await openApp(createWorld(), { host: true });
     const socket = connect(triviaIn("open", true));
@@ -145,7 +130,7 @@ describe("who is connected", () => {
     connect(liveState({ host: true, online: ["Ana", "Bruno"] }));
     for (const game of ["#sidesPlay", "#triviaPlay"]) {
       expect(get(`${game} .online`).textContent).toContain("Ligados agora (2): Ana, Bruno");
-      expect(get(`${game} .online`).textContent).toContain("Por ligar: Carla, Duarte, Eva.");
+      expect(get(`${game} .online`).textContent).toContain("Por ligar: Carla, Duarte, Eva");
     }
     connect(liveState({ host: false, online: ["Ana", "Carla"] }));
     expect(get("#sidesPlay .online").textContent).toContain("Ligados agora (2): Ana, Carla");
@@ -169,6 +154,7 @@ describe("the connection", () => {
     expect(FakeSocket.all).toHaveLength(1);
     await settle(8000);
     expect(FakeSocket.all).toHaveLength(2);
+    expect(get("#sidesPlay").textContent).toContain("A ligar");
   });
 
   test("a line that answers is left alone", async () => {
@@ -199,11 +185,14 @@ describe("any evening", () => {
       localStorage.clear();
       const world = createWorld();
       await openApp(world);
-      for (const one of events) {
-        await play(one, world);
-        checkRules();
+      try {
+        for (const one of events) {
+          await play(one, world);
+          checkRules();
+        }
+      } finally {
+        closeApp();
       }
-      closeApp();
     }), { numRuns: 60 });
   }, 60_000);
 
@@ -211,7 +200,7 @@ describe("any evening", () => {
 
   async function play(one: PartyEvent, world: ReturnType<typeof createWorld>): Promise<void> {
     if (one.kind === "network") world.failure = one.isUp ? "" : "Failed to fetch";
-    if (one.kind === "tab") click(`#t-${one.tab}`);
+    if (one.kind === "tab") find(`#t-${one.tab}`)?.click();
     if (one.kind === "wait") await settle(one.ms);
     if (one.kind === "teams") {
       world.party = { ...world.party, players: world.party.players.map((player) => (player.id === "p1" ? { ...player, team: one.team } : player)) };
@@ -227,6 +216,10 @@ describe("any evening", () => {
     expect(find("#gate")).toBeNull();
     expect(get("#me").textContent).toBe("Ana");
     expect(document.querySelectorAll("main > section:not([hidden])")).toHaveLength(1);
+    if (document.body.classList.contains("is-held")) {
+      expect(find(".tabs")).toBeNull();
+      expect(document.body.dataset).toMatchObject({ tab: "games", stage: "trivia" });
+    }
     const isAnswerShown = get("#triviaPlay").querySelector(".answer") !== null;
     if (isAnswerShown) expect(told?.trivia.phase).toBe("revealed");
     if (find("#buzzer")) {

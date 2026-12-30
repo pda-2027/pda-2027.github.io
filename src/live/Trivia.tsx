@@ -1,15 +1,13 @@
 import { createEffect, Match, on, Show, Switch, type JSX } from "solid-js";
 import { useParty } from "../party/party.ts";
-import { teamName } from "../party/teams.ts";
+import { describeWinners, teamName } from "../party/teams.ts";
+import { goToTab } from "../ui/navigation.ts";
 import { Connecting } from "./Connecting.tsx";
 import { useLive } from "./live.ts";
 import { Online } from "./Online.tsx";
 import type { TriviaState, TriviaStep } from "./protocol.ts";
 
-const WAITING_TEXT: Readonly<Record<string, string>> = {
-  idle: "A trivia começa quando o admin quiser. Fica por perto: ganha quem carregar primeiro.",
-  finished: "Fim da trivia! Os pontos estão em Equipas.",
-};
+const WAITING_TEXT = "A trivia começa quando o admin quiser. Fica por perto: ganha quem carregar primeiro.";
 // The next button lands where the last one was, so a double tap would press it too.
 const DOUBLE_TAP_MS = 500;
 
@@ -24,11 +22,11 @@ export function Trivia(): JSX.Element {
       <Show when={live.state()} fallback={<Connecting />}>
         {(state) => (
           <>
-            <Show when={state().trivia.question} fallback={<Waiting trivia={state().trivia} isHost={state().host} />}>
+            <Show when={state().trivia.question} fallback={<Waiting trivia={state().trivia} isHost={state().host} scores={state().scores} />}>
               <Question trivia={state().trivia} />
             </Show>
             <Show when={state().host} fallback={<Buzzer trivia={state().trivia} />}>
-              <HostControls trivia={state().trivia} online={state().online} />
+              <Show when={state().scores.length > 0} fallback={<NoTeams />}><HostControls trivia={state().trivia} online={state().online} /></Show>
             </Show>
           </>
         )}
@@ -38,11 +36,15 @@ export function Trivia(): JSX.Element {
 }
 
 /** The buzzer waits on stage with its lights off. */
-function Waiting(props: TriviaProps & { readonly isHost: boolean }): JSX.Element {
+function Waiting(props: TriviaProps & { readonly isHost: boolean; readonly scores: readonly number[] }): JSX.Element {
+  const isOver = (): boolean => props.trivia.phase === "finished";
   return (
     <div class="role">
-      <Show when={!props.isHost}><div class="buzzer is-off" aria-hidden="true">Eu sei!</div></Show>
-      <p class="wait">{WAITING_TEXT[props.trivia.phase]}</p>
+      <Show when={!props.isHost && !isOver()}><div class="buzzer is-off" aria-hidden="true">Eu sei!</div></Show>
+      <Show when={isOver()} fallback={<p class="wait">{WAITING_TEXT}</p>}>
+        <small>Fim da trivia</small>
+        <p class="question" id="winners">{describeWinners(props.scores)}</p>
+      </Show>
     </div>
   );
 }
@@ -82,6 +84,16 @@ function findObstacle(team: number | null, lockedTeams: readonly number[]): stri
   if (team === null) return "Ainda não tens equipa. Pede ao admin para sortear.";
   if (lockedTeams.includes(team)) return "A tua equipa já falhou esta. Agora é com os outros.";
   return "";
+}
+
+/** Trivia is played between teams, so the draw comes first. */
+function NoTeams(): JSX.Element {
+  return (
+    <div class="narrator">
+      <p>Para começar, sorteia primeiro as equipas. Quem se registar depois entra logo numa.</p>
+      <button type="button" class="btn" id="goToDraw" onClick={() => goToTab("teams")}>Sortear equipas</button>
+    </div>
+  );
 }
 
 function HostControls(props: TriviaProps & { readonly online: readonly string[] }): JSX.Element {

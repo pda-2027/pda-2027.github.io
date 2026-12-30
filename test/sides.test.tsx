@@ -9,7 +9,7 @@ const QUESTION = { question: "Sexo no banho", left: "Incrível", right: "Sobreva
 const RESULT: SidesResult = { left: ["Ana"], right: ["Bruno", "Carla"], missing: ["Eva"] };
 
 function sidesIn(phase: SidesPhase, isHost = false, changes: Partial<SidesState> = {}): ReturnType<typeof liveState> {
-  return liveState({ host: isHost, sides: { ...QUESTION, phase, result: phase === "revealed" ? RESULT : null, ...changes } });
+  return liveState({ host: isHost, stage: phase === "idle" ? null : "sides", sides: { ...QUESTION, phase, result: phase === "revealed" ? RESULT : null, ...changes } });
 }
 
 describe("who pays", () => {

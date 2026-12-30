@@ -4,8 +4,9 @@ import { Mafia } from "../games/Mafia.tsx";
 import { Suggestions } from "../games/Suggestions.tsx";
 import { Timer } from "../games/Timer.tsx";
 import { useLive } from "../live/live.ts";
+import { ScoreStrip } from "../live/ScoreStrip.tsx";
+import { StageEnd } from "../live/StageEnd.tsx";
 import { Missions } from "../live/Missions.tsx";
-import { isPlaying } from "../live/sides-result.ts";
 import { Sides } from "../live/Sides.tsx";
 import { Trivia } from "../live/Trivia.tsx";
 import { addressOf, openGame, type GameId } from "../ui/navigation.ts";
@@ -35,11 +36,7 @@ const GAMES: readonly Game[] = [
 export function GamesPage(): JSX.Element {
   const live = useLive();
   const isOnBoard = (game: Game): boolean => game.id !== "missions" || live.state() !== null;
-  const isAsking = (game: Game): boolean => {
-    const state = live.state();
-    if (!state) return false;
-    return (game.id === "trivia" && state.trivia.question !== null) || (game.id === "sides" && isPlaying(state.sides));
-  };
+  const isAsking = (game: Game): boolean => live.state()?.stage === game.id;
   return (
     <>
       <div id="lobbyPage">
@@ -52,6 +49,7 @@ export function GamesPage(): JSX.Element {
         </nav>
       </div>
       <a class="back" href="#board">Todos os jogos</a>
+      <ScoreStrip />
       <div class="games" id="games">
         <For each={GAMES}>
           {(game) => (
@@ -59,6 +57,7 @@ export function GamesPage(): JSX.Element {
               <h2>{game.name}</h2>
               <p>{game.text}</p>
               <Dynamic component={game.play} />
+              <StageEnd game={game.id} />
             </article>
           )}
         </For>

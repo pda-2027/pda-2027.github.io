@@ -40,7 +40,7 @@ function Waiting(props: WaitingProps): JSX.Element {
   return (
     <div class="role">
       <Show when={props.isHost} fallback={<Podiums isOver={isOver()} />}>
-        <p class="wait">{isOver() ? "Fim do jogo!" : "São 10 perguntas, e também votas."}</p>
+        <p class="wait">{isOver() ? "Fim do jogo!" : "São 10 perguntas, e também votas. Podes começar já: quem chegar depois entra na pergunta seguinte."}</p>
         <button type="button" class="btn" id="sidesStart" onClick={start}>{isOver() ? "Jogar outra vez" : "Começar"}</button>
       </Show>
       <Online names={props.online} />
