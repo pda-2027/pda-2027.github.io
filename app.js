@@ -9,7 +9,7 @@
   var TEAM_NAMES = ["Doze Passas", "Cuecas Azuis", "Pé Direito", "Rolha Voadora", "Última Badalada", "Ressaca Futura"];
   var GAMES = [
     { id: "palavras", name: "Palavras em 30 segundos", color: "var(--pink)",
-      text: "As categorias são vocês que escolhem. Deixa aqui as tuas ideias.",
+      text: "As categorias são vocês que escolhem. Só o anfitrião vê as sugestões, para ninguém ir a pensar nelas.",
       ask: "Sugere uma categoria", hint: "Marcas de carros" },
     { id: "mafia", name: "Máfia", color: "var(--coral)",
       text: "A cidade adormece, os mafiosos acordam. De dia, todos votam em quem acham que está a mentir." },
@@ -82,7 +82,8 @@
       var out = null;
       var cast = db.cast || [];
       if (fn === "pda_state") {
-        out = { info: db.info, teams: db.teams, players: db.players, entries: db.entries, host: same(a.p_host, "host"),
+        out = { info: db.info, teams: db.teams, players: db.players, host: same(a.p_host, "host"),
+          entries: db.entries.filter(function (e) { return same(a.p_host, "host") || e.kind === "resolucao" || e.kind === "mensagem"; }),
           mafia: { round: db.round || 0, narrator: (cast.find(function (c) { return c.role === "narrador"; }) || {}).id || null, players: cast.map(function (c) { return c.id; }).sort() } };
       } else if (fn === "pda_mafia_deal") {
         if (a.p_players.length < 2 * a.p_mafia + 3) fail("poucos_jogadores");
@@ -301,7 +302,7 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault(); if (!input.value.trim()) return input.focus();
       btn.disabled = true;
-      act("pda_add", { p_code: code, p_player: meId, p_kind: g.id, p_body: input.value }, "Sugestão guardada")
+      act("pda_add", { p_code: code, p_player: meId, p_kind: g.id, p_body: input.value }, "Categoria guardada. Só o anfitrião a vê.")
         .then(function () { input.value = ""; }).catch(function () {}).finally(function () { btn.disabled = false; });
     });
     card.append(form, el("ul", { className: "ideas", id: "l-" + g.id }));
