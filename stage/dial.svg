@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 226">
+  <path d="M4 210V198A196 196 0 0 1 396 198V210Z" fill="#8f1025" stroke="#ffc94a" stroke-width="4" stroke-linejoin="round"/>
+  <g fill="#ffe7ad"><circle cx="22.0" cy="198.0" r="6"/><circle cx="24.7" cy="167.1" r="6"/><circle cx="32.7" cy="137.1" r="6"/><circle cx="45.8" cy="109.0" r="6"/><circle cx="63.6" cy="83.6" r="6"/><circle cx="85.6" cy="61.6" r="6"/><circle cx="111.0" cy="43.8" r="6"/><circle cx="139.1" cy="30.7" r="6"/><circle cx="169.1" cy="22.7" r="6"/><circle cx="200.0" cy="20.0" r="6"/><circle cx="230.9" cy="22.7" r="6"/><circle cx="260.9" cy="30.7" r="6"/><circle cx="289.0" cy="43.8" r="6"/><circle cx="314.4" cy="61.6" r="6"/><circle cx="336.4" cy="83.6" r="6"/><circle cx="354.2" cy="109.0" r="6"/><circle cx="367.3" cy="137.1" r="6"/><circle cx="375.3" cy="167.1" r="6"/><circle cx="378.0" cy="198.0" r="6"/></g>
+  <path d="M36 198A164 164 0 0 1 364 198Z" fill="#ffc94a"/>
+  <g stroke="#ffc94a" stroke-width="4">
+  <path d="M42.0 198.0A158 158 0 0 1 51.5 144.0L132.3 173.4A72 72 0 0 0 128.0 198.0Z" fill="#2f6fc4"/>
+  <path d="M51.5 144.0A158 158 0 0 1 79.0 96.4L144.8 151.7A72 72 0 0 0 132.3 173.4Z" fill="#3f93d6"/>
+  <path d="M79.0 96.4A158 158 0 0 1 121.0 61.2L164.0 135.6A72 72 0 0 0 144.8 151.7Z" fill="#58b7dc"/>
+  <path d="M121.0 61.2A158 158 0 0 1 172.6 42.4L187.5 127.1A72 72 0 0 0 164.0 135.6Z" fill="#86cfd0"/>
+  <path d="M172.6 42.4A158 158 0 0 1 227.4 42.4L212.5 127.1A72 72 0 0 0 187.5 127.1Z" fill="#f3dd9a"/>
+  <path d="M227.4 42.4A158 158 0 0 1 279.0 61.2L236.0 135.6A72 72 0 0 0 212.5 127.1Z" fill="#ffc94a"/>
+  <path d="M279.0 61.2A158 158 0 0 1 321.0 96.4L255.2 151.7A72 72 0 0 0 236.0 135.6Z" fill="#f59a3c"/>
+  <path d="M321.0 96.4A158 158 0 0 1 348.5 144.0L267.7 173.4A72 72 0 0 0 255.2 151.7Z" fill="#ea6a35"/>
+  <path d="M348.5 144.0A158 158 0 0 1 358.0 198.0L272.0 198.0A72 72 0 0 0 267.7 173.4Z" fill="#d93a32"/>
+  </g>
+  <path d="M128 198A72 72 0 0 1 272 198Z" fill="#2a0b4d"/>
+  <path d="M189 194L268.5 69.1L211 202Z" fill="#fff6de"/>
+  <circle cx="200" cy="198" r="24" fill="#ffc94a"/>
+  <circle cx="200" cy="198" r="11" fill="#8f1025"/>
+</svg>

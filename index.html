@@ -6,13 +6,12 @@
   <title>Passagem de Ano 2027</title>
   <meta name="description" content="Regista-te, descobre a tua equipa e deixa sugestões para os jogos da noite.">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#0d0718">
+  <meta name="theme-color" content="#2a0b4d">
   <meta property="og:title" content="Passagem de Ano 2027">
   <meta property="og:description" content="Regista-te, descobre a tua equipa e deixa sugestões para os jogos da noite.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>🎆</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Tilt+Neon&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23e3222f' stroke='%23ffc94a' stroke-width='4'/></svg>">
+  <link rel="preload" href="fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -59,8 +58,9 @@
 
     <main>
       <section id="festa" role="tabpanel" aria-labelledby="t-festa">
+        <div class="sky" id="sky" aria-hidden="true"><canvas></canvas></div>
         <h1 id="countTitle">Falta isto para 2027</h1>
-        <div class="count" id="count" role="timer" aria-live="off"></div>
+        <div class="count bulbs" id="count" role="timer" aria-live="off"></div>
         <div id="info"></div>
         <button class="btn btn--line host-only" id="editInfo" type="button">Editar informações</button>
       </section>
@@ -74,18 +74,23 @@
           <button class="btn" type="submit" id="drawBtn">Sortear</button>
         </form>
         <div id="teams"></div>
+        <div id="scores"></div>
       </section>
 
       <section id="jogos" role="tabpanel" aria-labelledby="t-jogos">
-        <h1>Jogos da noite</h1>
-        <p class="lead">Quatro jogos, em equipas. As categorias do primeiro são sugeridas por vocês.</p>
+        <div id="lobbyPage">
+          <h1>Jogos da noite</h1>
+          <p class="lead">Escolhe um jogo para o pores em palco.</p>
+          <nav class="lobby" id="lobby" aria-label="Jogos"></nav>
+        </div>
+        <a class="back" href="#quadro">Todos os jogos</a>
         <div class="games" id="games"></div>
       </section>
 
       <section id="mural" role="tabpanel" aria-labelledby="t-mural">
         <h1>Mural de 2027</h1>
         <p class="lead">Uma resolução para o ano novo ou uma mensagem para o grupo.</p>
-        <form class="compose" id="post" novalidate>
+        <form class="compose bulbs" id="post" novalidate>
           <div class="switch">
             <label><input type="radio" name="kind" value="resolucao" checked><span>Resolução</span></label>
             <label><input type="radio" name="kind" value="mensagem"><span>Mensagem</span></label>
@@ -128,5 +133,8 @@
 
   <script src="config.js"></script>
   <script src="app.js"></script>
+  <script type="module" src="games/main.js"></script>
+  <script type="module" src="live/main.js"></script>
+  <script type="module" src="sky/main.js"></script>
 </body>
 </html>
