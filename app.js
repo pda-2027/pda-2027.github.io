@@ -1,304 +1,414 @@
 (function () {
   "use strict";
 
-  var cfg = window.JAL_CONFIG || {};
+  var cfg = window.PDA_CONFIG || {};
   var LIVE = Boolean(cfg.supabaseUrl && cfg.supabaseKey);
-  var DEMO_MEMBERS = ["Guilherme Salvador", "Catarina Lourenço", "Sofia Pascoal", "Mariana Miranda", "Carlota Barradas"];
-  var DEMO_CODE = "demo";
-  var DEMO_KEY = "jal-demo-facts";
+  var MIDNIGHT = new Date(cfg.midnight).getTime();
 
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-
-  var state = { facts: [], filter: "all", newId: null, loaded: false };
-
-  /* ---------------- Data layer ---------------- */
-  function headers(extra) {
-    var h = { apikey: cfg.supabaseKey, "Content-Type": "application/json" };
-    if (!/^sb_/.test(cfg.supabaseKey)) h.Authorization = "Bearer " + cfg.supabaseKey;
-    return Object.assign(h, extra || {});
+  var COLORS = ["var(--pink)", "var(--cyan)", "var(--lime)", "var(--amber)", "var(--violet)", "var(--coral)"];
+  var TEAM_NAMES = ["Doze Passas", "Cuecas Azuis", "Pé Direito", "Rolha Voadora", "Última Badalada", "Ressaca Futura"];
+  var GAMES = [
+    { id: "palavras", name: "Palavras em 30 segundos", color: "var(--pink)",
+      text: "O anfitrião explica as regras na festa. Até lá, precisamos de temas.",
+      ask: "Sugere um tema", hint: "Coisas que se levam para a praia" },
+    { id: "mafia", name: "Máfia", color: "var(--coral)",
+      text: "A cidade adormece, os mafiosos acordam. De dia, todos votam em quem acham que está a mentir.",
+      ask: "Sugere uma personagem ou regra", hint: "O bruxo que salva uma pessoa" },
+    { id: "trivia", name: "Trivia: trends de 2026", color: "var(--lime)",
+      text: "Memes, músicas, séries e tudo o que não saiu do feed este ano.",
+      ask: "Que trend tem de entrar?", hint: "Aquela música que ninguém aguenta" },
+    { id: "wavelength", name: "Wavelength", color: "var(--cyan)",
+      text: "Uma pessoa vê um ponto secreto numa escala e dá uma pista. A equipa tenta acertar no sítio.",
+      ask: "Sugere uma escala", hint: "Má prenda ↔ Boa prenda" }
+  ];
+  var ERRORS = {
+    codigo_invalido: "Esse não é o código da festa. Confirma na mensagem do convite.",
+    anfitriao_invalido: "Esse não é o código do anfitrião.",
+    nome_invalido: "Escreve um nome com 2 a 30 letras.",
+    texto_invalido: "O texto tem de ter entre 2 e 280 caracteres.",
+    demasiados: "Já deixaste muitas entradas. Dá lugar aos outros!",
+    festa_cheia: "A lista já está cheia. Fala com o anfitrião.",
+    pessoa_desconhecida: "O teu registo foi apagado. Regista-te outra vez."
+  };
+  function message(err) {
+    var key = Object.keys(ERRORS).find(function (k) { return String(err && err.message).indexOf(k) >= 0; });
+    return key ? ERRORS[key] : "Não deu para ligar à festa. Verifica a internet e tenta outra vez.";
   }
-  function api(path, opts) {
-    var base = cfg.supabaseUrl.replace(/\/+$/, "");
-    return fetch(base + "/rest/v1/" + path, Object.assign({ headers: headers() }, opts || {}))
-      .then(function (res) {
-        return res.text().then(function (t) {
-          var body = t ? JSON.parse(t) : null;
-          if (!res.ok) { var e = new Error((body && body.message) || ("HTTP " + res.status)); e.status = res.status; throw e; }
-          return body;
-        });
-      });
-  }
-  function withTimeout(p, ms) {
-    return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error("timeout")); }, ms); })]);
-  }
 
-  var data = LIVE ? {
-    members: function (c) {
-      return api("rpc/get_members", { method: "POST", body: JSON.stringify({ p_code: c }) })
-        .then(function (r) { return (r || []).map(function (x) { return typeof x === "string" ? x : (x.get_members || x.name); }); });
-    },
-    facts: function () { return api("facts?select=id,author,about,body,created_at&order=created_at.desc&limit=500"); },
-    add: function (f) {
-      return api("rpc/add_fact", { method: "POST", body: JSON.stringify({ p_author: f.author, p_about: f.about, p_body: f.body, p_code: f.code }) });
-    }
-  } : {
-    members: function (c) { return c.trim().toLowerCase() === DEMO_CODE ? Promise.resolve(DEMO_MEMBERS.slice()) : Promise.reject(new Error("codigo_invalido")); },
-    facts: function () {
-      try { return Promise.resolve(JSON.parse(localStorage.getItem(DEMO_KEY)) || []); } catch (e) { return Promise.resolve([]); }
-    },
-    add: function (f) {
-      if (f.code.trim().toLowerCase() !== DEMO_CODE) return Promise.reject(new Error("codigo_invalido"));
-      if (DEMO_MEMBERS.indexOf(f.author) < 0) return Promise.reject(new Error("nome_invalido"));
-      var row = { id: String(Date.now()), author: f.author, about: f.about, body: f.body.trim(), created_at: new Date().toISOString() };
-      return data.facts().then(function (all) { all.unshift(row); localStorage.setItem(DEMO_KEY, JSON.stringify(all)); return row; });
-    }
+  var $ = function (s) { return document.querySelector(s); };
+  function el(tag, props) {
+    var node = Object.assign(document.createElement(tag), props || {});
+    for (var i = 2; i < arguments.length; i++) if (arguments[i] != null) node.append(arguments[i]);
+    return node;
+  }
+  var store = {
+    get: function (k) { try { return localStorage.getItem("pda-" + k) || ""; } catch (_) { return ""; } },
+    set: function (k, v) { try { v ? localStorage.setItem("pda-" + k, v) : localStorage.removeItem("pda-" + k); } catch (_) {} }
   };
 
-  /* ---------------- Wall ---------------- */
-  var wall = $("#wall");
-  var dateFmt = new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "short", year: "numeric" });
-
-  function hash(str) { var h = 0; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return Math.abs(h); }
-
-  function noteEl(f) {
-    var h = hash(String(f.id));
-    var el = document.createElement("article");
-    el.className = "note note--c" + (h % 5);
-    el.style.setProperty("--tilt", ((h % 5) - 2) * 0.7 + "deg");
-    el.dataset.id = f.id;
-
-    var tag = document.createElement("span");
-    tag.className = "note__tag";
-    tag.textContent = f.about === "equipa" ? "Sobre a equipa" : "Sobre o JAL";
-
-    var body = document.createElement("p");
-    body.className = "note__body";
-    body.textContent = f.body;
-
-    var meta = document.createElement("div");
-    meta.className = "note__meta";
-    var who = document.createElement("span");
-    who.append("por ");
-    var b = document.createElement("b"); b.textContent = f.author; who.append(b);
-    var when = document.createElement("time");
-    when.dateTime = f.created_at;
-    when.textContent = dateFmt.format(new Date(f.created_at));
-    meta.append(who, when);
-
-    el.append(tag, body, meta);
-    if (String(f.id) === String(state.newId)) el.classList.add("is-new");
-    return el;
+  /* ---------- Dados ---------- */
+  function rpc(fn, args) {
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 12000);
+    var headers = { apikey: cfg.supabaseKey, "Content-Type": "application/json" };
+    if (!/^sb_/.test(cfg.supabaseKey)) headers.Authorization = "Bearer " + cfg.supabaseKey;
+    return fetch(cfg.supabaseUrl.replace(/\/+$/, "") + "/rest/v1/rpc/" + fn, {
+      method: "POST", headers: headers, body: JSON.stringify(args), signal: ctl.signal
+    }).then(function (res) {
+      return res.text().then(function (t) {
+        var body = t ? JSON.parse(t) : null;
+        if (!res.ok) throw new Error((body && body.message) || "HTTP " + res.status);
+        return body;
+      });
+    }).finally(function () { clearTimeout(timer); });
   }
 
-  function emptyEl() {
-    var box = document.createElement("div");
-    box.className = "empty";
-    var filtered = state.filter !== "all" && state.facts.length > 0;
-    box.innerHTML =
-      '<div class="empty__emoji" aria-hidden="true">📝</div>' +
-      "<h3>" + (filtered ? "Nada nesta categoria… ainda." : "O mural ainda está em branco") + "</h3>" +
-      "<p>" + (filtered ? "Que tal seres tu a estrear?" : "A equipa está a aquecer os dedos. Sê a primeira pessoa a deixar um fun fact!") + "</p>";
-    var btn = document.createElement("a");
-    btn.className = "btn btn--primary";
-    btn.href = "#participa";
-    btn.setAttribute("data-open-form", "");
-    btn.textContent = "Quero partilhar algo sobre o JAL";
-    box.append(btn);
-    return box;
+  // Imita a base de dados neste browser, para experimentar sem publicar.
+  function demo(fn, a) {
+    return new Promise(function (resolve) {
+      var db = JSON.parse(store.get("demo") || '{"info":{},"teams":0,"players":[],"entries":[]}');
+      var fail = function (k) { throw new Error(k); };
+      var same = function (x, y) { return String(x || "").trim().toLowerCase() === y; };
+      if ("p_code" in a && !same(a.p_code, "demo")) fail("codigo_invalido");
+      if (fn !== "pda_state" && "p_host" in a && !same(a.p_host, "host")) fail("anfitriao_invalido");
+      var out = null;
+      if (fn === "pda_state") {
+        out = Object.assign({}, db, { host: same(a.p_host, "host") });
+      } else if (fn === "pda_join") {
+        var name = a.p_name.trim().replace(/\s+/g, " ");
+        if (name.length < 2 || name.length > 30) fail("nome_invalido");
+        out = db.players.find(function (p) { return p.name.toLowerCase() === name.toLowerCase(); });
+        if (!out) {
+          out = { id: crypto.randomUUID(), name: name, team: null };
+          if (db.teams) {
+            var sizes = Array.from({ length: db.teams }, function (_, i) { return db.players.filter(function (p) { return p.team === i + 1; }).length; });
+            out.team = sizes.indexOf(Math.min.apply(null, sizes)) + 1;
+          }
+          db.players.push(out);
+        }
+      } else if (fn === "pda_add") {
+        if (!db.players.some(function (p) { return p.id === a.p_player; })) fail("pessoa_desconhecida");
+        if (a.p_body.trim().length < 2) fail("texto_invalido");
+        db.entries.unshift({ id: crypto.randomUUID(), player: a.p_player, kind: a.p_kind, body: a.p_body.trim(), at: new Date().toISOString() });
+      } else if (fn === "pda_draw") {
+        db.teams = a.p_teams;
+        db.players.map(function (p) { return { p: p, r: Math.random() }; })
+          .sort(function (x, y) { return x.r - y.r; })
+          .forEach(function (x, i) { x.p.team = i % a.p_teams + 1; });
+      } else if (fn === "pda_set_info") {
+        db.info = a.p_info;
+      } else if (fn === "pda_remove") {
+        if (a.p_what === "player") {
+          db.players = db.players.filter(function (p) { return p.id !== a.p_id; });
+          db.entries = db.entries.filter(function (e) { return e.player !== a.p_id; });
+        } else db.entries = db.entries.filter(function (e) { return e.id !== a.p_id; });
+      }
+      store.set("demo", JSON.stringify(db));
+      resolve(out);
+    });
+  }
+  var call = LIVE ? rpc : demo;
+
+  /* ---------- Estado ---------- */
+  var code = store.get("code");
+  var hostCode = store.get("host");
+  var meId = store.get("me");
+  var data = { info: {}, teams: 0, players: [], entries: [], host: false };
+  var lastJson = "";
+
+  // O convite pode levar o código no link: …/#c=CODIGO
+  var invite = /[#&]c=([^&]+)/.exec(location.hash);
+  if (invite) {
+    try { code = decodeURIComponent(invite[1]); } catch (_) {}
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+
+  function me() { return data.players.find(function (p) { return p.id === meId; }); }
+  function nameOf(id) { var p = data.players.find(function (x) { return x.id === id; }); return p ? p.name : "Alguém"; }
+
+  var loadSeq = 0;
+  function load() {
+    var seq = ++loadSeq;
+    return call("pda_state", { p_code: code, p_host: hostCode }).then(function (s) {
+      if (seq !== loadSeq) return;
+      var json = JSON.stringify(s);
+      if (json === lastJson) return;
+      lastJson = json; data = s;
+      store.set("code", code);
+      render();
+    });
+  }
+  function act(fn, args, done) {
+    return call(fn, args).then(load).then(function () { if (done) toast(done); }).catch(function (e) {
+      toast(message(e));
+      if (String(e.message).indexOf("pessoa_desconhecida") >= 0) leave();
+      throw e;
+    });
+  }
+
+  /* ---------- Entrada ---------- */
+  function showGate() {
+    $("#app").hidden = true; $("#gate").hidden = false;
+    $("#codeField").hidden = Boolean(lastJson);
+    var list = $("#knownList"); list.replaceChildren();
+    data.players.forEach(function (p) {
+      list.append(el("button", { type: "button", className: "chip", textContent: p.name, onclick: function () { enter(p.id); } }));
+    });
+    $("#known").hidden = !data.players.length;
+  }
+  function enter(id) {
+    meId = id; store.set("me", id);
+    render(); window.scrollTo(0, 0);
+  }
+  function leave() { meId = ""; store.set("me", ""); showGate(); window.scrollTo(0, 0); }
+
+  $("#join").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var err = $("#joinError"), btn = e.target.querySelector(".btn");
+    if (!$("#codeField").hidden) code = $("#code").value.trim();
+    err.hidden = true; btn.disabled = true;
+    call("pda_join", { p_code: code, p_name: $("#name").value }).then(function (p) {
+      return load().then(function () {
+        $("#name").value = "";
+        enter(p.id);
+        burst(60);
+        toast("Estás na lista, " + p.name + "!");
+      });
+    }).catch(function (x) {
+      err.textContent = message(x); err.hidden = false;
+      if (String(x.message).indexOf("codigo_invalido") >= 0) { $("#codeField").hidden = false; $("#code").focus(); }
+    }).finally(function () { btn.disabled = false; });
+  });
+  $("#me").addEventListener("click", leave);
+
+  /* ---------- Separadores ---------- */
+  function showTab(id) {
+    document.querySelectorAll("[data-tab]").forEach(function (b) {
+      var on = b.dataset.tab === id;
+      b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1;
+      $("#" + b.dataset.tab).hidden = !on;
+    });
+    store.set("tab", id);
+  }
+  $(".tabs").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-tab]"); if (!b) return;
+    showTab(b.dataset.tab); window.scrollTo(0, 0);
+  });
+  $(".tabs").addEventListener("keydown", function (e) {
+    var step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
+    var all = Array.from(document.querySelectorAll("[data-tab]"));
+    var next = all[(all.indexOf(document.activeElement) + step + all.length) % all.length];
+    showTab(next.dataset.tab); next.focus();
+  });
+
+  /* ---------- Desenhar ---------- */
+  function removeBtn(what, id, label) {
+    if (!data.host) return null;
+    return el("button", { type: "button", className: "x", textContent: "×", ariaLabel: "Apagar " + label, onclick: function () {
+      if (confirm("Apagar " + label + "?")) act("pda_remove", { p_host: hostCode, p_what: what, p_id: id }).catch(function () {});
+    } });
+  }
+  function chip(p) {
+    var c = el("span", { className: "chip" + (p.id === meId ? " is-me" : "") }, p.name + (p.id === meId ? " (tu)" : ""), removeBtn("player", p.id, p.name));
+    return c;
+  }
+
+  function renderInfo() {
+    var i = data.info || {}, box = $("#info"), wrap = el("div", { className: "info" });
+    if (i.place || i.address) {
+      var where = el("div", {}, el("h2", { textContent: "Onde" }), el("p", { className: "big", textContent: i.place || i.address }));
+      if (i.place && i.address) where.append(el("p", { textContent: i.address }));
+      if (i.address) where.append(el("a", { href: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(i.address), target: "_blank", rel: "noopener noreferrer", textContent: "Abrir no mapa" }));
+      wrap.append(where);
+    }
+    if (i.time) wrap.append(el("div", {}, el("h2", { textContent: "Chegada" }), el("p", { className: "big", textContent: i.time })));
+    if (i.plan) {
+      var ul = el("ul", { className: "plan" });
+      i.plan.split("\n").forEach(function (line) {
+        if (!line.trim()) return;
+        var m = /^\s*(\d{1,2}[:h]\d{0,2})\s*[-–:]?\s*(.*)$/.exec(line);
+        ul.append(m ? el("li", {}, el("b", { textContent: m[1] }), el("span", { textContent: m[2] })) : el("li", { textContent: line.trim() }));
+      });
+      wrap.append(el("div", {}, el("h2", { textContent: "Programa" }), ul));
+    }
+    if (i.notes) wrap.append(el("div", {}, el("h2", { textContent: "Bom saber" }), el("p", { className: "pre", textContent: i.notes })));
+    box.replaceChildren(wrap.children.length ? wrap : el("p", { className: "empty", textContent: "A morada e o programa aparecem aqui assim que o anfitrião os puser." }));
+  }
+
+  function renderTeams() {
+    var n = data.players.length, mine = me(), box = $("#teams");
+    $("#teamsTitle").textContent = data.teams && mine && mine.team ? "A tua equipa: " + TEAM_NAMES[mine.team - 1] : "Equipas";
+    if (!data.teams) {
+      $("#teamsLead").textContent = (n === 1 ? "1 pessoa registada." : n + " pessoas registadas.") + " As equipas saem quando o anfitrião fizer o sorteio.";
+      var chips = el("div", { className: "chips" }); data.players.forEach(function (p) { chips.append(chip(p)); });
+      box.replaceChildren(chips);
+    } else {
+      $("#teamsLead").textContent = n + (n === 1 ? " pessoa" : " pessoas") + " em " + data.teams + " equipas. Quem se registar agora entra na equipa mais pequena.";
+      var grid = el("div", { className: "teams" });
+      for (var t = 1; t <= data.teams; t++) {
+        var members = data.players.filter(function (p) { return p.team === t; });
+        var list = el("div", { className: "chips" }); members.forEach(function (p) { list.append(chip(p)); });
+        var card = el("div", { className: "team" + (mine && mine.team === t ? " is-mine" : "") }, el("h2", { textContent: TEAM_NAMES[t - 1] }), list);
+        card.style.setProperty("--c", COLORS[t - 1]);
+        grid.append(card);
+      }
+      box.replaceChildren(grid);
+    }
+    $("#drawBtn").textContent = data.teams ? "Sortear de novo" : "Sortear";
+  }
+
+  // As caixas de texto são criadas uma vez, para uma atualização não apagar o que se está a escrever.
+  GAMES.forEach(function (g) {
+    var input = el("input", { id: "g-" + g.id, maxLength: 140, placeholder: g.hint, autocomplete: "off" });
+    var btn = el("button", { className: "btn", type: "submit", textContent: "Juntar" });
+    var form = el("form", { noValidate: true }, el("label", { htmlFor: input.id, textContent: g.ask }), el("div", { className: "ask" }, input, btn));
+    form.addEventListener("submit", function (e) {
+      e.preventDefault(); if (!input.value.trim()) return input.focus();
+      btn.disabled = true;
+      act("pda_add", { p_code: code, p_player: meId, p_kind: g.id, p_body: input.value }, "Sugestão guardada")
+        .then(function () { input.value = ""; }).catch(function () {}).finally(function () { btn.disabled = false; });
+    });
+    var card = el("article", { className: "game" }, el("h2", { textContent: g.name }), el("p", { textContent: g.text }), form, el("ul", { className: "ideas", id: "l-" + g.id }));
+    card.style.setProperty("--c", g.color);
+    $("#games").append(card);
+  });
+
+  function renderEntries() {
+    GAMES.forEach(function (g) {
+      var list = $("#l-" + g.id), items = data.entries.filter(function (e) { return e.kind === g.id; });
+      list.hidden = !items.length;
+      list.replaceChildren.apply(list, items.map(function (e) {
+        return el("li", {}, el("span", {}, e.body, el("small", { textContent: nameOf(e.player) })), removeBtn("entry", e.id, "esta sugestão"));
+      }));
+    });
+    var wall = $("#wall"), posts = data.entries.filter(function (e) { return e.kind === "resolucao" || e.kind === "mensagem"; });
+    if (!posts.length) return wall.replaceChildren(el("p", { className: "empty", textContent: "Ainda ninguém escreveu. Estreia tu o mural." }));
+    wall.replaceChildren.apply(wall, posts.map(function (e) {
+      var note = el("article", { className: "note" }, el("p", { textContent: e.body }),
+        el("footer", {}, nameOf(e.player) + (e.kind === "resolucao" ? ", resolução" : ""), removeBtn("entry", e.id, "esta entrada")));
+      note.style.setProperty("--c", COLORS[parseInt(String(e.id).slice(0, 4), 16) % COLORS.length]);
+      return note;
+    }));
   }
 
   function render() {
-    var counts = { all: state.facts.length, jal: 0, equipa: 0 };
-    state.facts.forEach(function (f) { counts[f.about === "equipa" ? "equipa" : "jal"]++; });
-    Object.keys(counts).forEach(function (k) { var c = $('[data-count="' + k + '"]'); if (c) c.textContent = counts[k]; });
-
-    var list = state.facts.filter(function (f) { return state.filter === "all" || (f.about === "equipa" ? "equipa" : "jal") === state.filter; });
-    wall.replaceChildren();
-    if (!list.length) { wall.append(emptyEl()); return; }
-    list.forEach(function (f) { wall.append(noteEl(f)); });
+    document.body.classList.toggle("is-host", Boolean(data.host));
+    $("#hostBtn").textContent = data.host ? "Sair do modo anfitrião" : "Sou o anfitrião";
+    if (!me()) return showGate();
+    $("#gate").hidden = true; $("#app").hidden = false;
+    $("#me").textContent = me().name;
+    renderInfo(); renderTeams(); renderEntries();
   }
 
-  function loadFacts(silent) {
-    if (!silent && !state.loaded) wall.replaceChildren(statusEl("A carregar o mural…"));
-    return withTimeout(data.facts(), 10000).then(function (rows) {
-      var same = state.loaded && rows.length === state.facts.length && rows.every(function (r, i) { return String(r.id) === String(state.facts[i].id); });
-      state.facts = rows; state.loaded = true;
-      if (!same) render();
-    }).catch(function () {
-      if (!state.loaded) wall.replaceChildren(statusEl("Não foi possível carregar o mural. Tenta recarregar a página daqui a pouco."));
-    });
-  }
-  function statusEl(text) { var p = document.createElement("p"); p.className = "wall__status"; p.textContent = text; return p; }
-
-  $$(".filter").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      state.filter = btn.dataset.filter;
-      $$(".filter").forEach(function (b) { var on = b === btn; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on); });
-      render();
-    });
+  /* ---------- Mural e anfitrião ---------- */
+  $("#post").addEventListener("change", function (e) {
+    if (e.target.name === "kind") $("#postBody").placeholder = e.target.value === "resolucao" ? "Em 2027 vou…" : "Uma mensagem para o grupo";
   });
-
-  /* ---------------- Form ---------------- */
-  var form = $("#fact-form");
-  var openBtn = $("#open-form");
-  var author = $("#f-author");
-  var code = $("#f-code");
-  var body = $("#f-body");
-  var count = $("#f-count");
-  var errBox = $("#form-error");
-  var submit = $("#f-submit");
-
-  function openForm(scroll) {
-    form.hidden = false;
-    openBtn.hidden = true;
-    openBtn.setAttribute("aria-expanded", "true");
-    if (scroll) $("#participa").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    setTimeout(function () { (!code.value ? code : (author.value ? body : author)).focus({ preventScroll: true }); }, scroll ? 450 : 0);
-  }
-  function closeForm() {
-    form.hidden = true;
-    openBtn.hidden = false;
-    openBtn.setAttribute("aria-expanded", "false");
-    hideError();
-  }
-  openBtn.addEventListener("click", function () { openForm(false); });
-  $("#f-cancel").addEventListener("click", function () { closeForm(); openBtn.focus(); });
-
-  document.addEventListener("click", function (e) {
-    var t = e.target.closest("[data-open-form]");
-    if (!t) return;
+  $("#post").addEventListener("submit", function (e) {
     e.preventDefault();
-    openForm(true);
+    var body = $("#postBody"), btn = e.target.querySelector(".btn");
+    if (!body.value.trim()) return body.focus();
+    btn.disabled = true;
+    act("pda_add", { p_code: code, p_player: meId, p_kind: e.target.elements.kind.value, p_body: body.value }, "Publicado no mural")
+      .then(function () { body.value = ""; }).catch(function () {}).finally(function () { btn.disabled = false; });
   });
 
-  body.addEventListener("input", function () { count.textContent = body.value.length; body.classList.remove("is-invalid"); });
-  [author, code].forEach(function (el) { el.addEventListener("input", function () { el.classList.remove("is-invalid"); hideError(); }); });
-
-  /* Names only arrive after the server accepts the team code */
-  var codeHint = $("#code-hint");
-  var HINT_DEFAULT = codeHint.textContent;
-  var membersFor = null, membersSeq = 0, codeTimer;
-  function setHint(text, cls) { codeHint.textContent = text; codeHint.className = "hint" + (cls ? " " + cls : ""); }
-  function lockAuthor(text) {
-    var o = document.createElement("option"); o.value = ""; o.textContent = text;
-    author.replaceChildren(o); author.disabled = true;
-  }
-  function loadMembers() {
-    var c = code.value.trim();
-    if (c === membersFor) return Promise.resolve();
-    membersFor = null;
-    if (!c) { lockAuthor("Primeiro, o código da equipa"); setHint(HINT_DEFAULT); return Promise.resolve(); }
-    var seq = ++membersSeq;
-    lockAuthor("A verificar o código…");
-    return withTimeout(data.members(c), 10000).then(function (names) {
-      if (seq !== membersSeq) return;
-      membersFor = c;
-      names = names.slice().sort(function (a, b) { return a.localeCompare(b, "pt"); });
-      var first = document.createElement("option"); first.value = ""; first.textContent = "Escolhe o teu nome";
-      author.replaceChildren(first);
-      names.forEach(function (n) { var o = document.createElement("option"); o.value = n; o.textContent = n; author.append(o); });
-      author.disabled = false;
-      try { var saved = localStorage.getItem("jal-author"); if (saved && names.indexOf(saved) >= 0) author.value = saved; } catch (_) {}
-      setHint("Código certo ✓ Agora escolhe o teu nome.", "is-ok");
-    }).catch(function (err) {
-      if (seq !== membersSeq) return;
-      lockAuthor("Primeiro, o código da equipa");
-      if (String(err.message).indexOf("codigo_invalido") >= 0) setHint("Esse não é o código da equipa.", "is-bad");
-      else setHint("Não foi possível verificar o código. Tenta outra vez.", "is-bad");
-    });
-  }
-  code.addEventListener("input", function () { clearTimeout(codeTimer); codeTimer = setTimeout(loadMembers, 600); });
-  code.addEventListener("change", function () { clearTimeout(codeTimer); loadMembers(); });
-
-  function showError(msg, field) {
-    errBox.textContent = msg; errBox.hidden = false;
-    if (field) { field.classList.add("is-invalid"); field.focus(); }
-  }
-  function hideError() { errBox.hidden = true; }
-
-  var ERRORS = {
-    codigo_invalido: ["Esse não é o código da equipa. Confirma no chat da equipa.", code],
-    nome_invalido: ["Esse nome não está na lista da equipa.", author],
-    texto_invalido: ["O fun fact tem de ter entre 3 e 400 caracteres.", body],
-    demasiados: ["Calma! Já publicaste vários seguidos. Tenta outra vez daqui a pouco.", null]
-  };
-
-  form.addEventListener("submit", function (e) {
+  document.querySelectorAll("[data-close]").forEach(function (b) { b.addEventListener("click", function () { b.closest("dialog").close(); }); });
+  $("#hostBtn").addEventListener("click", function () {
+    if (data.host) { hostCode = ""; store.set("host", ""); return load().catch(function (e) { toast(message(e)); }); }
+    $("#hostError").hidden = true; $("#hostCode").value = ""; $("#hostDialog").showModal();
+  });
+  $("#hostForm").addEventListener("submit", function (e) {
     e.preventDefault();
-    hideError();
-    var payload = {
-      author: author.value,
-      code: code.value.trim(),
-      about: (form.querySelector('input[name="about"]:checked') || {}).value || "jal",
-      body: body.value.trim()
-    };
-    if (!payload.code) return showError("Falta o código da equipa.", code);
-    if (membersFor === null) return showError("Confirma o código da equipa primeiro.", code);
-    if (!payload.author) return showError("Escolhe o teu nome na lista.", author);
-    if (payload.body.length < 3) return showError("Escreve o teu fun fact (pelo menos 3 caracteres).", body);
-
-    submit.disabled = true; submit.textContent = "A publicar…";
-    withTimeout(data.add(payload), 12000).then(function (row) {
-      try { localStorage.setItem("jal-author", payload.author); localStorage.setItem("jal-code", payload.code); } catch (_) {}
-      state.newId = row && row.id;
-      body.value = ""; count.textContent = "0";
-      closeForm();
-      state.filter = "all";
-      $$(".filter").forEach(function (b) { var on = b.dataset.filter === "all"; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on); });
-      return loadFacts(true).then(function () {
-        render();
-        toast("Publicado! Obrigado por participares 🎉");
-        var el = wall.querySelector(".is-new");
-        (el || $("#fun-facts")).scrollIntoView({ behavior: "smooth", block: "center" });
-      });
-    }).catch(function (err) {
-      var key = Object.keys(ERRORS).find(function (k) { return String(err.message).indexOf(k) >= 0; });
-      if (key) showError(ERRORS[key][0], ERRORS[key][1]);
-      else showError("Não foi possível publicar agora. Verifica a ligação à internet e tenta de novo.");
-    }).finally(function () {
-      submit.disabled = false; submit.textContent = "Publicar no mural";
-    });
+    var err = $("#hostError"); err.hidden = true;
+    hostCode = $("#hostCode").value.trim();
+    load().then(function () {
+      if (!data.host) { hostCode = ""; throw new Error("anfitriao_invalido"); }
+      store.set("host", hostCode); $("#hostDialog").close();
+    }).catch(function (x) { err.textContent = message(x); err.hidden = false; });
+  });
+  $("#draw").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var n = Number($("#teamCount").value);
+    if (data.players.length < n) return toast("Há menos pessoas do que equipas.");
+    if (data.teams && !confirm("Sortear de novo? As equipas atuais desaparecem.")) return;
+    act("pda_draw", { p_host: hostCode, p_teams: n }, "Equipas sorteadas!").then(function () { burst(120); }).catch(function () {});
+  });
+  $("#editInfo").addEventListener("click", function () {
+    var f = $("#infoForm").elements;
+    ["place", "address", "time", "plan", "notes"].forEach(function (k) { f[k].value = (data.info || {})[k] || ""; });
+    $("#infoError").hidden = true; $("#infoDialog").showModal();
+  });
+  $("#infoForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var info = {}, f = e.target.elements;
+    ["place", "address", "time", "plan", "notes"].forEach(function (k) { info[k] = f[k].value.trim(); });
+    call("pda_set_info", { p_host: hostCode, p_info: info }).then(load).then(function () { $("#infoDialog").close(); toast("Informações guardadas"); })
+      .catch(function (x) { $("#infoError").textContent = message(x); $("#infoError").hidden = false; });
   });
 
-  /* ---------------- Toast ---------------- */
-  var toastEl = $("#toast"), toastTimer;
-  function toast(msg) {
-    toastEl.textContent = msg; toastEl.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.hidden = true; }, 3500);
+  /* ---------- Contagem ---------- */
+  var celebrated = false;
+  function tick() {
+    var left = Math.ceil((MIDNIGHT - Date.now()) / 1000);
+    if (left <= 0) {
+      document.body.classList.add("is-2027");
+      $("#countTitle").textContent = "Feliz 2027!"; $("#count").hidden = true;
+      if (!celebrated) { celebrated = true; burst(160); setTimeout(function () { burst(160); }, 900); setTimeout(function () { burst(160); }, 1800); }
+      return;
+    }
+    var parts = [[Math.floor(left / 86400), "dia", "dias"], [Math.floor(left / 3600) % 24, "hora", "horas"], [Math.floor(left / 60) % 60, "minuto", "minutos"], [left % 60, "segundo", "segundos"]];
+    $("#count").replaceChildren.apply($("#count"), parts.map(function (p) {
+      return el("div", {}, el("b", { textContent: String(p[0]).padStart(2, "0") }), el("span", { textContent: p[0] === 1 ? p[1] : p[2] }));
+    }));
+    setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
   }
 
-  /* ---------------- Nav: active section + topbar border ---------------- */
-  var topbar = $("#topbar");
-  var links = $$(".nav a");
-  function onScroll() { topbar.classList.toggle("is-scrolled", window.scrollY > 8); }
-  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
-  if ("IntersectionObserver" in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        links.forEach(function (a) {
-          var on = a.getAttribute("href") === "#" + en.target.id;
-          a.classList.toggle("is-active", on);
-          if (on && window.innerWidth < 720) { var nav = a.parentNode; nav.scrollTo({ left: Math.max(0, a.offsetLeft - nav.offsetLeft - 8), behavior: "smooth" }); }
-        });
-      });
-    }, { rootMargin: "-45% 0px -50% 0px" });
-    $$("main section[id]").forEach(function (s) { io.observe(s); });
+  /* ---------- Fogo de artifício ---------- */
+  var cv = $("#fx"), ctx = cv.getContext("2d"), sparks = [], running = false;
+  function burst(n) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    cv.width = innerWidth; cv.height = innerHeight;
+    var x = innerWidth * (.25 + Math.random() * .5), y = innerHeight * (.25 + Math.random() * .2);
+    var hues = ["#ff4fa3", "#2fe0ff", "#c8ff4d", "#ffb53d"];
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 7;
+      sparks.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: hues[i % 4] });
+    }
+    if (!running) { running = true; requestAnimationFrame(frame); }
+  }
+  function frame() {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    sparks = sparks.filter(function (s) { return s.life > 0; });
+    sparks.forEach(function (s) {
+      s.x += s.vx; s.y += s.vy; s.vx *= .975; s.vy = s.vy * .975 + .07; s.life -= .014;
+      ctx.globalAlpha = Math.max(0, s.life); ctx.fillStyle = s.c;
+      ctx.beginPath(); ctx.arc(s.x, s.y, 2.6, 0, 7); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    running = sparks.length > 0;
+    if (running) requestAnimationFrame(frame);
   }
 
-  /* ---------------- Boot ---------------- */
-  if (!LIVE) {
-    var banner = document.createElement("p");
-    banner.className = "demo-banner";
-    banner.textContent = "Modo de demonstração: o mural só fica guardado neste browser (código: demo).";
-    document.body.prepend(banner);
+  var toastTimer;
+  function toast(text) {
+    var t = $("#toast"); t.textContent = text; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 3500);
   }
 
-  try { var savedCode = localStorage.getItem("jal-code"); if (savedCode) { code.value = savedCode; loadMembers(); } } catch (_) {}
+  /* ---------- Arranque ---------- */
+  $("#demo").hidden = LIVE;
+  var tab = store.get("tab");
+  showTab(["festa", "equipas", "jogos", "mural"].indexOf(tab) >= 0 ? tab : "festa");
+  tick();
+  if (code) {
+    load().catch(function (e) {
+      showGate();
+      $("#joinError").textContent = message(e); $("#joinError").hidden = false;
+    });
+  } else showGate();
 
-  loadFacts(false);
-  setInterval(function () { if (document.visibilityState === "visible") loadFacts(true); }, 45000);
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") loadFacts(true); });
+  function refresh() { if (code && lastJson && document.visibilityState === "visible") load().catch(function () {}); }
+  setInterval(refresh, 15000);
+  document.addEventListener("visibilitychange", refresh);
 })();

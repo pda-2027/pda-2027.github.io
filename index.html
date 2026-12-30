@@ -3,224 +3,128 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>JAL · João Amaral Lopes</title>
-  <meta name="description" content="O website oficial (e não oficial) do João Amaral Lopes. Um presente do Amigo Secreto 2026.">
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#000000">
-  <meta property="og:title" content="JAL · João Amaral Lopes">
-  <meta property="og:description" content="Quem é, percurso e fun facts deixados pela equipa.">
-  <meta property="og:image" content="https://jal-amigo-secreto.github.io/assets/og.jpg">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%81%3C/text%3E%3C/svg%3E">
+  <title>Passagem de Ano 2027</title>
+  <meta name="description" content="Regista-te, descobre a tua equipa e deixa sugestões para os jogos da noite.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d0718">
+  <meta property="og:title" content="Passagem de Ano 2027">
+  <meta property="og:description" content="Regista-te, descobre a tua equipa e deixa sugestões para os jogos da noite.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>🎆</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter+Tight:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Tilt+Neon&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <a class="skip" href="#quem-e">Saltar para o conteúdo</a>
+  <p class="demo" id="demo" hidden>Modo de teste: os dados ficam só neste browser. Código da festa: <b>demo</b>. Código do anfitrião: <b>host</b>.</p>
 
-  <header class="topbar" id="topbar">
-    <a class="brand" href="#top" aria-label="Voltar ao início">JAL<span>.</span></a>
-    <nav class="nav" aria-label="Secções">
-      <a href="#quem-e">Quem é</a>
-      <a href="#percurso">Percurso</a>
-      <a href="#fun-facts">Fun facts</a>
-      <a href="#participa">Participa</a>
-    </nav>
-  </header>
-
-  <main id="top">
-    <!-- HERO -->
-    <div class="hero-wrap">
-    <section class="hero">
-      <div class="hero__photo">
-        <span class="tape tape--tl" aria-hidden="true"></span>
-        <span class="tape tape--br" aria-hidden="true"></span>
-        <img src="assets/jal.jpg" width="720" height="734" alt="Fotografia do João Amaral Lopes, de fato azul-escuro e braços cruzados, a sorrir.">
-        <span class="hero__sticker" aria-hidden="true">Amigo<br>Secreto<br><b>2026</b></span>
+  <!-- Entrada: a primeira coisa que toda a gente vê -->
+  <main class="gate" id="gate" hidden>
+    <div class="sign" aria-hidden="true"><span>202</span><span class="flip"><i class="old">6</i><i class="new">7</i></span></div>
+    <h1>Quem vem à passagem de ano?</h1>
+    <p class="lead">Regista-te para entrares no sorteio das equipas.</p>
+    <form id="join" novalidate>
+      <div class="field" id="codeField">
+        <label for="code">Código da festa</label>
+        <input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40">
       </div>
-      <div class="hero__text">
-        <p class="kicker">Este website é um presente 🎁</p>
-        <h1>João Amaral Lopes</h1>
-        <p class="aka">para os amigos, <span class="hand">JAL</span></p>
-        <p class="lead">Consultor de Technology Strategy na Accenture e, a partir de hoje, dono do seu próprio website.</p>
-        <p class="perfume">
-          <svg class="perfume__arrow" viewBox="0 0 60 40" aria-hidden="true"><path d="M4 34 C 18 6, 38 4, 54 14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M44 8 L55 14 L46 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span class="hand">Fala com o JAL para cheirar o seu novo perfume ;)</span> <span aria-hidden="true">✨</span>
-        </p>
-        <div class="hero__ctas">
-          <a class="btn btn--primary" href="#participa" data-open-form>Quero partilhar algo sobre o JAL</a>
-          <a class="btn btn--ghost" href="#quem-e">Conhecer o JAL ↓</a>
-        </div>
+      <div class="field">
+        <label for="name">O teu nome</label>
+        <input id="name" autocomplete="given-name" maxlength="30" placeholder="Como os teus amigos te chamam">
       </div>
-    </section>
+      <p class="error" id="joinError" role="alert" hidden></p>
+      <button class="btn" type="submit">Entrar na festa</button>
+    </form>
+    <div id="known" hidden>
+      <h2>Já te registaste? Toca no teu nome</h2>
+      <div class="chips" id="knownList"></div>
     </div>
-
-    <!-- QUEM É -->
-    <section class="section" id="quem-e" aria-labelledby="quem-e-title">
-      <div class="section__head">
-        <span class="section__num">01</span>
-        <h2 id="quem-e-title">Quem é</h2>
-      </div>
-      <div class="about">
-        <div class="about__text">
-          <p>O <strong>João Amaral Lopes</strong>, também conhecido por <strong>JAL</strong>, é consultor de <strong>Technology Strategy na Accenture</strong>.</p>
-          <p>Ajuda empresas do setor de recursos a usar a tecnologia para crescer e ganhar eficiência. Para além disso, é muito charmoso, veste fato 90% das vezes e é excelente para dois, três ou quatro dedos de conversa.</p>
-          <p class="quote"><span class="hand">“Goal oriented · Hardworking · Team player”</span><small>palavras dele, confirmadas pela equipa</small></p>
-        </div>
-        <ul class="stats" aria-label="O JAL em números">
-          <li><b>5</b><span>anos na ACN</span></li>
-          <li><b>1</b><span>website só dele (este)</span></li>
-          <li><b>RP</b><span>na Casa Santi e no Jamaica</span></li>
-          <li><b>1</b><span>perfume personalizado</span></li>
-        </ul>
-        <div class="chips" aria-label="Mais sobre o JAL">
-          <span class="chip">📍 Lisboa</span>
-          <span class="chip">⚡ Technology Strategy</span>
-          <span class="chip">🏭 Setor de recursos</span>
-          <span class="chip">👔 De fato 90% das vezes</span>
-          <span class="chip">🗣️ PT · EN · ES</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- PERCURSO -->
-    <section class="section section--alt" id="percurso" aria-labelledby="percurso-title">
-      <div class="section__head">
-        <span class="section__num">02</span>
-        <h2 id="percurso-title">Percurso</h2>
-      </div>
-      <ol class="timeline">
-        <li class="tl">
-          <span class="tl__when">2002 – 2015</span>
-          <h3>Colégio Marista de Carcavelos</h3>
-          <p>Ciências Socioeconómicas.</p>
-          <span class="tl__note hand">spoiler: não ficou pelas Socioeconómicas</span>
-        </li>
-        <li class="tl">
-          <span class="tl__when">Verão de 2015</span>
-          <h3>McCann Lisbon · Estágio</h3>
-          <p>Ajudou a organizar campanhas de publicidade e eventos.</p>
-          <span class="tl__note hand">antes da engenharia, a publicidade</span>
-        </li>
-        <li class="tl">
-          <span class="tl__when">2016 – 2020</span>
-          <h3>Instituto Superior Técnico</h3>
-          <p>Licenciatura em Engenharia Informática e de Computadores.</p>
-          <span class="tl__note hand">o primeiro grande plot twist</span>
-        </li>
-        <li class="tl">
-          <span class="tl__when">2018</span>
-          <h3>Unicre · Estágio</h3>
-          <p>Responsável pelo UI/UX do novo website e da intranet da Unicre.</p>
-        </li>
-        <li class="tl tl--heart">
-          <span class="tl__when">2019</span>
-          <h3>Missão País</h3>
-          <p>Uma semana de missão com outros universitários, ao serviço de uma comunidade fora de Lisboa.</p>
-          <span class="tl__note hand">não está no LinkedIn, mas nós sabemos 😉</span>
-        </li>
-        <li class="tl">
-          <span class="tl__when">2019 – 2021</span>
-          <h3>Instituto Superior Técnico</h3>
-          <p>Mestrado em Engenharia Informática e de Computadores.</p>
-        </li>
-        <li class="tl">
-          <span class="tl__when">2021</span>
-          <h3>INESC-ID · Bolsa de investigação</h3>
-          <p>Desenvolveu um projeto de realidade virtual onde os alunos interagem com átomos e moléculas.</p>
-          <span class="tl__note hand">sim, pôs pessoas a mexer em moléculas</span>
-        </li>
-        <li class="tl">
-          <span class="tl__when">Dezembro de 2021</span>
-          <h3>Accenture · Strategy Analyst</h3>
-          <p>Entra na equipa de Technology Strategy &amp; Advisory, na Accenture Strategy &amp; Consulting.</p>
-        </li>
-        <li class="tl tl--now">
-          <span class="tl__when">Dezembro de 2024 – hoje</span>
-          <h3>Accenture · Strategy Consultant</h3>
-          <p>Ajuda clientes do setor de recursos a tirar partido da tecnologia para crescer e ser mais eficientes.</p>
-          <span class="tl__note hand">próximo capítulo: em construção…</span>
-        </li>
-      </ol>
-    </section>
-
-    <!-- FUN FACTS -->
-    <section class="section" id="fun-facts" aria-labelledby="ff-title">
-      <div class="section__head">
-        <span class="section__num">03</span>
-        <h2 id="ff-title">Fun facts</h2>
-      </div>
-      <p class="section__intro">Tudo o que aqui aparece foi escrito pela equipa. Quanto mais o tempo passa, mais o mural cresce.</p>
-      <div class="filters" role="group" aria-label="Filtrar fun facts">
-        <button type="button" class="filter is-active" data-filter="all" aria-pressed="true">Todos <span data-count="all">0</span></button>
-        <button type="button" class="filter" data-filter="jal" aria-pressed="false">Sobre o JAL <span data-count="jal">0</span></button>
-        <button type="button" class="filter" data-filter="equipa" aria-pressed="false">Sobre a equipa <span data-count="equipa">0</span></button>
-      </div>
-      <div class="wall" id="wall" aria-live="polite">
-        <p class="wall__status" id="wall-status">A carregar o mural…</p>
-      </div>
-    </section>
-
-    <!-- PARTICIPA -->
-    <section class="section section--cta" id="participa" aria-labelledby="participa-title">
-      <div class="section__head">
-        <span class="section__num">04</span>
-        <h2 id="participa-title">Participa neste website</h2>
-      </div>
-      <p class="section__intro">És da equipa? Deixa um fun fact sobre o JAL (ou sobre todos nós). Fica visível para toda a gente que abrir este website.</p>
-
-      <button type="button" class="btn btn--primary btn--big" id="open-form" aria-expanded="false" aria-controls="fact-form">
-        Quero partilhar algo sobre o JAL
-      </button>
-
-      <form class="form" id="fact-form" hidden novalidate>
-        <div class="field">
-          <label for="f-code">Código da equipa</label>
-          <input id="f-code" name="code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="Pede-o no chat da equipa">
-          <small class="hint" id="code-hint">Só quem é da equipa pode escrever no mural.</small>
-        </div>
-
-        <div class="field">
-          <label for="f-author">Quem és tu?</label>
-          <select id="f-author" name="author" required disabled>
-            <option value="">Primeiro, o código da equipa</option>
-          </select>
-        </div>
-
-        <fieldset class="field">
-          <legend>É sobre…</legend>
-          <div class="seg">
-            <label><input type="radio" name="about" value="jal" checked><span>O JAL</span></label>
-            <label><input type="radio" name="about" value="equipa"><span>A equipa</span></label>
-          </div>
-        </fieldset>
-
-        <div class="field">
-          <label for="f-body">O teu fun fact</label>
-          <textarea id="f-body" name="body" rows="4" maxlength="400" required placeholder="Ex.: o JAL nunca diz que não a um pastel de nata às 16h."></textarea>
-          <small class="hint"><span id="f-count">0</span>/400</small>
-        </div>
-
-        <p class="form__error" id="form-error" role="alert" hidden></p>
-
-        <div class="form__actions">
-          <button type="submit" class="btn btn--primary" id="f-submit">Publicar no mural</button>
-          <button type="button" class="btn btn--ghost" id="f-cancel">Cancelar</button>
-        </div>
-      </form>
-    </section>
   </main>
 
-  <footer class="footer">
-    <p class="hand">Feito com carinho pelo teu Amigo Secreto 🎁</p>
-    <p class="footer__small">© Copyright by Salvador</p>
-  </footer>
+  <div class="app" id="app" hidden>
+    <header class="top">
+      <div class="sign sign--small" aria-label="Passagem de Ano 2027"><span>202</span><span class="flip"><i class="old">6</i><i class="new">7</i></span></div>
+      <button class="me" id="me" type="button" title="Trocar de pessoa"></button>
+    </header>
 
-  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <nav class="tabs" role="tablist" aria-label="Secções">
+      <button role="tab" id="t-festa" aria-controls="festa" data-tab="festa">Festa</button>
+      <button role="tab" id="t-equipas" aria-controls="equipas" data-tab="equipas">Equipas</button>
+      <button role="tab" id="t-jogos" aria-controls="jogos" data-tab="jogos">Jogos</button>
+      <button role="tab" id="t-mural" aria-controls="mural" data-tab="mural">Mural</button>
+    </nav>
 
-  <script src="config.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+    <main>
+      <section id="festa" role="tabpanel" aria-labelledby="t-festa">
+        <h1 id="countTitle">Falta isto para 2027</h1>
+        <div class="count" id="count" role="timer" aria-live="off"></div>
+        <div id="info"></div>
+        <button class="btn btn--line host-only" id="editInfo" type="button">Editar informações</button>
+      </section>
+
+      <section id="equipas" role="tabpanel" aria-labelledby="t-equipas">
+        <h1 id="teamsTitle">Equipas</h1>
+        <p class="lead" id="teamsLead"></p>
+        <form class="draw host-only" id="draw">
+          <label for="teamCount">Número de equipas</label>
+          <select id="teamCount"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+          <button class="btn" type="submit" id="drawBtn">Sortear</button>
+        </form>
+        <div id="teams"></div>
+      </section>
+
+      <section id="jogos" role="tabpanel" aria-labelledby="t-jogos">
+        <h1>Jogos da noite</h1>
+        <p class="lead">Quatro jogos, em equipas. Deixa já as tuas sugestões.</p>
+        <div class="games" id="games"></div>
+      </section>
+
+      <section id="mural" role="tabpanel" aria-labelledby="t-mural">
+        <h1>Mural de 2027</h1>
+        <p class="lead">Uma resolução para o ano novo ou uma mensagem para o grupo.</p>
+        <form class="compose" id="post" novalidate>
+          <div class="switch">
+            <label><input type="radio" name="kind" value="resolucao" checked><span>Resolução</span></label>
+            <label><input type="radio" name="kind" value="mensagem"><span>Mensagem</span></label>
+          </div>
+          <label class="sr" for="postBody">Texto</label>
+          <textarea id="postBody" rows="3" maxlength="280" placeholder="Em 2027 vou…"></textarea>
+          <button class="btn" type="submit">Publicar no mural</button>
+        </form>
+        <div class="wall" id="wall"></div>
+      </section>
+    </main>
+
+    <footer><button class="link" id="hostBtn" type="button">Sou o anfitrião</button></footer>
+  </div>
+
+  <dialog id="hostDialog">
+    <form method="dialog" id="hostForm" novalidate>
+      <h2>Entrar como anfitrião</h2>
+      <p>Podes sortear equipas, editar as informações e apagar entradas.</p>
+      <div class="field"><label for="hostCode">Código do anfitrião</label><input id="hostCode" type="password" autocomplete="off"></div>
+      <p class="error" id="hostError" role="alert" hidden></p>
+      <div class="row"><button class="btn" type="submit">Entrar</button><button class="btn btn--line" type="button" data-close>Cancelar</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="infoDialog">
+    <form method="dialog" id="infoForm" novalidate>
+      <h2>Informações da festa</h2>
+      <div class="field"><label for="i-place">Nome do sítio</label><input id="i-place" name="place" maxlength="80" placeholder="Casa do Salvador"></div>
+      <div class="field"><label for="i-address">Morada</label><input id="i-address" name="address" maxlength="160"></div>
+      <div class="field"><label for="i-time">Hora de chegada</label><input id="i-time" name="time" maxlength="40" placeholder="20:00"></div>
+      <div class="field"><label for="i-plan">Programa, uma linha por momento</label><textarea id="i-plan" name="plan" rows="5" maxlength="900" placeholder="20:00 Chegada&#10;21:00 Jantar&#10;22:30 Jogos"></textarea></div>
+      <div class="field"><label for="i-notes">Outras notas</label><textarea id="i-notes" name="notes" rows="3" maxlength="600" placeholder="O que levar, onde estacionar, dress code"></textarea></div>
+      <p class="error" id="infoError" role="alert" hidden></p>
+      <div class="row"><button class="btn" type="submit">Guardar</button><button class="btn btn--line" type="button" data-close>Cancelar</button></div>
+    </form>
+  </dialog>
+
+  <p class="toast" id="toast" role="status" hidden></p>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
