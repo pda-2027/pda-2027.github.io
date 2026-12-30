@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "es2022", "lib": ["es2023", "dom", "dom.iterable"], "module": "esnext", "moduleResolution": "bundler",
+    "jsx": "preserve", "jsxImportSource": "solid-js", "types": ["vite/client"],
+    "strict": true, "noUncheckedIndexedAccess": true, "noImplicitOverride": true, "noUnusedLocals": true,
+    "noUnusedParameters": true, "noEmit": true, "allowImportingTsExtensions": true, "isolatedModules": true,
+    "verbatimModuleSyntax": true, "skipLibCheck": true
+  },
+  "include": ["src", "test", "vite.config.ts"]
+}

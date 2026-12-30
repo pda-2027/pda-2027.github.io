@@ -1,5 +1,5 @@
-name: Manter o mural acordado
-# O Supabase gratuito adormece ao fim de 7 dias sem uso; isto faz uma leitura a cada 3 dias.
+name: Keep the wall awake
+# Free Supabase projects fall asleep after 7 days without use; this reads from it every 3 days.
 on:
   schedule:
     - cron: "17 9 */3 * *"
@@ -8,7 +8,7 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ler o mural
+      - name: Read the wall
         run: |
           curl -fsS "https://uogvtidqrphxlqhwemcy.supabase.co/rest/v1/facts?select=id&limit=1" \
             -H "apikey: sb_publishable_nO1lJEB7bPvBo5ssE_ASWA_vDmBY7_C" > /dev/null
