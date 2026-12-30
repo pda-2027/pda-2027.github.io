@@ -18,7 +18,17 @@
     { id: "wavelength", name: "Wavelength", color: "var(--cyan)",
       text: "Uma pessoa vê um ponto secreto numa escala e dá uma pista. A equipa tenta acertar no sítio." }
   ];
+  // Sem cores diferentes por papel, para ninguém o adivinhar ao longe.
+  var ROLES = {
+    mafia: { name: "Máfia", text: "À noite, acordas com a máfia e escolhem em silêncio quem eliminar. De dia, disfarça." },
+    anjo: { name: "Anjo", text: "À noite, escolhes uma pessoa para proteger. Se a máfia a atacar, ela salva-se." },
+    detetive: { name: "Detetive", text: "À noite, apontas para uma pessoa e o narrador diz-te se ela é da máfia." },
+    soldadinho: { name: "Soldadinho", text: "À noite, dormes. De dia, descobre quem é da máfia e convence os outros." }
+  };
   var ERRORS = {
+    papel_ocupado: "Este papel já foi aberto noutro telemóvel. Fala com o narrador.",
+    sem_papel: "Não tens papel nesta ronda.",
+    poucos_jogadores: "Faltam pessoas. São precisas 4 com um mafioso, e mais 2 por cada mafioso extra.",
     codigo_invalido: "Esse não é o código da festa. Confirma na mensagem do convite.",
     anfitriao_invalido: "Esse não é o código do anfitrião.",
     nome_invalido: "Escreve um nome com 2 a 30 letras.",
@@ -69,8 +79,25 @@
       if ("p_code" in a && !same(a.p_code, "demo")) fail("codigo_invalido");
       if (fn !== "pda_state" && "p_host" in a && !same(a.p_host, "host")) fail("anfitriao_invalido");
       var out = null;
+      var cast = db.cast || [];
       if (fn === "pda_state") {
-        out = Object.assign({}, db, { host: same(a.p_host, "host") });
+        out = { info: db.info, teams: db.teams, players: db.players, entries: db.entries, host: same(a.p_host, "host"),
+          mafia: { round: db.round || 0, players: cast.map(function (c) { return c.id; }).sort() } };
+      } else if (fn === "pda_mafia_deal") {
+        if (a.p_players.length < 2 * a.p_mafia + 2) fail("poucos_jogadores");
+        db.round = (db.round || 0) + 1;
+        db.cast = a.p_players.map(function (id) { return { id: id, r: Math.random() }; })
+          .sort(function (x, y) { return x.r - y.r; })
+          .map(function (x, i) { return { id: x.id, role: i < a.p_mafia ? "mafia" : i === a.p_mafia ? "anjo" : i === a.p_mafia + 1 ? "detetive" : "soldadinho" }; });
+      } else if (fn === "pda_mafia_role") {
+        var mine = cast.find(function (c) { return c.id === a.p_player; });
+        if (!mine) fail("sem_papel");
+        if (mine.device && mine.device !== a.p_device) fail("papel_ocupado");
+        mine.device = a.p_device; out = mine.role;
+      } else if (fn === "pda_mafia_cast") {
+        out = cast.map(function (c) { return { id: c.id, role: c.role, seen: Boolean(c.device) }; });
+      } else if (fn === "pda_mafia_end") {
+        db.cast = [];
       } else if (fn === "pda_join") {
         var name = a.p_name.trim().replace(/\s+/g, " ");
         if (name.length < 2 || name.length > 30) fail("nome_invalido");
@@ -130,9 +157,12 @@
       if (seq !== loadSeq) return;
       var json = JSON.stringify(s);
       if (json === lastJson) return;
+      var before = lastJson ? mafia().round : -1;
       lastJson = json; data = s;
       store.set("code", code);
+      if (mafia().round !== before) { roleOpen = false; cast = null; }
       render();
+      if (before >= 0 && mafia().round !== before && mafia().players.indexOf(meId) >= 0) toast("Já tens papel na Máfia. Vê em Jogos.");
     });
   }
   function act(fn, args, done) {
@@ -154,7 +184,7 @@
     $("#known").hidden = !data.players.length;
   }
   function enter(id) {
-    meId = id; store.set("me", id);
+    meId = id; store.set("me", id); roleOpen = false;
     render(); window.scrollTo(0, 0);
   }
   function leave() { meId = ""; store.set("me", ""); showGate(); window.scrollTo(0, 0); }
@@ -272,6 +302,100 @@
     card.append(form, el("ul", { className: "ideas", id: "l-" + g.id }));
   });
 
+  /* ---------- Máfia ---------- */
+  var device = store.get("device") || crypto.randomUUID();
+  store.set("device", device);
+  var roleOpen = false, myRole = null, roleTimer;
+  var castOpen = false, cast = null, skipped = {}, mafiaCount = 0;
+  $("#games").children[1].append(el("div", { id: "mafiaPlay" }));
+
+  function mafia() { return data.mafia || { round: 0, players: [] }; }
+
+  function toggleRole() {
+    clearTimeout(roleTimer);
+    if (roleOpen) { roleOpen = false; return renderMafia(); }
+    var key = mafia().round + ":" + meId;
+    var show = function () {
+      if (key !== mafia().round + ":" + meId) return;
+      roleOpen = true; renderMafia();
+      roleTimer = setTimeout(function () { roleOpen = false; renderMafia(); }, 10000);
+    };
+    if (myRole && myRole.key === key) return show();
+    call("pda_mafia_role", { p_code: code, p_player: meId, p_device: device })
+      .then(function (r) { myRole = { key: key, role: r }; show(); })
+      .catch(function (e) { toast(message(e)); });
+  }
+  function loadCast() {
+    return call("pda_mafia_cast", { p_host: hostCode }).then(function (c) {
+      if (JSON.stringify(c) === JSON.stringify(cast)) return;
+      cast = c; renderMafia();
+    });
+  }
+
+  function hostMafia(m) {
+    var others = data.players.filter(function (p) { return p.id !== meId; });
+    var playing = others.filter(function (p) { return !skipped[p.id]; });
+    // Um mafioso por cada quatro jogadores, arredondado para baixo; o narrador pode mudar.
+    var n = playing.length, auto = Math.max(1, Math.floor(n / 4));
+    var panel = el("div", { className: "narrator" }, el("h3", { textContent: "Tu és o narrador" }));
+
+    if (m.players.length) {
+      panel.append(el("div", { className: "row" },
+        el("button", { type: "button", className: "btn", id: "castBtn", textContent: castOpen ? "Esconder papéis" : "Ver quem é quem", onclick: function () {
+          castOpen = !castOpen; renderMafia();
+          if (castOpen) loadCast().catch(function (e) { toast(message(e)); });
+        } }),
+        el("button", { type: "button", className: "btn btn--line", id: "endBtn", textContent: "Terminar ronda", onclick: function () {
+          if (confirm("Terminar a ronda? Os papéis desaparecem dos telemóveis.")) act("pda_mafia_end", { p_host: hostCode }, "Ronda terminada").catch(function () {});
+        } })));
+      if (castOpen && cast) {
+        var list = el("ul", { className: "ideas" });
+        Object.keys(ROLES).forEach(function (r) {
+          cast.filter(function (c) { return c.role === r; }).forEach(function (c) {
+            list.append(el("li", {}, el("span", {}, nameOf(c.id), el("small", { textContent: c.seen ? "Já viu o papel" : "Ainda não viu o papel" })), el("b", { textContent: ROLES[r].name })));
+          });
+        });
+        panel.append(list);
+      }
+    }
+
+    var chips = el("div", { className: "chips" });
+    others.forEach(function (p) {
+      chips.append(el("button", { type: "button", id: "mp-" + p.id, className: "chip pick", textContent: p.name, ariaPressed: String(!skipped[p.id]), onclick: function () {
+        skipped[p.id] = !skipped[p.id]; renderMafia();
+      } }));
+    });
+    var select = el("select", { id: "mafiaCount", onchange: function () { mafiaCount = Number(select.value); renderMafia(); } });
+    [0, 1, 2, 3, 4, 5, 6].forEach(function (x) { select.append(el("option", { textContent: x || "Automático: " + auto, value: x, selected: x === mafiaCount })); });
+    var count = mafiaCount || auto;
+    panel.append(
+      el("p", { textContent: "Toca em quem não joga esta ronda. " + (n === 1 ? "1 pessoa a jogar." : n + " pessoas a jogar.") }), chips,
+      el("div", { className: "deal" }, el("label", { htmlFor: "mafiaCount", textContent: "Mafiosos" }), select,
+        el("button", { type: "button", className: "btn" + (m.players.length ? " btn--line" : ""), id: "dealBtn", textContent: m.players.length ? "Nova ronda" : "Distribuir papéis", onclick: function () {
+          if (n < 2 * count + 2) return toast(ERRORS.poucos_jogadores);
+          if (m.players.length && !confirm("Começar nova ronda? Os papéis atuais desaparecem.")) return;
+          castOpen = false;
+          act("pda_mafia_deal", { p_host: hostCode, p_players: playing.map(function (p) { return p.id; }), p_mafia: count }, "Papéis distribuídos").catch(function () {});
+        } })));
+    return panel;
+  }
+
+  function renderMafia() {
+    var box = $("#mafiaPlay"), m = mafia(), focused = document.activeElement && box.contains(document.activeElement) ? document.activeElement.id : "";
+    box.replaceChildren();
+    if (m.players.indexOf(meId) >= 0) {
+      var open = roleOpen && myRole && myRole.key === m.round + ":" + meId;
+      box.append(el("div", { className: "role" },
+        open ? el("b", { textContent: ROLES[myRole.role].name }) : null,
+        el("p", { textContent: open ? ROLES[myRole.role].text : "Já tens papel. Vê-o sem ninguém espreitar: esconde-se sozinho ao fim de 10 segundos." }),
+        el("button", { type: "button", className: "btn", id: "roleBtn", textContent: open ? "Esconder" : "Ver o meu papel", onclick: toggleRole })));
+    } else if (!data.host) {
+      box.append(el("p", { className: "wait", textContent: m.players.length ? "Esta ronda começou sem ti. Entras na próxima." : "O teu papel secreto aparece aqui quando o anfitrião começar a ronda." }));
+    }
+    if (data.host) box.append(hostMafia(m));
+    if (focused && document.getElementById(focused)) document.getElementById(focused).focus();
+  }
+
   function renderEntries() {
     GAMES.forEach(function (g) {
       if (!g.ask) return;
@@ -297,7 +421,7 @@
     if (!me()) return showGate();
     $("#gate").hidden = true; $("#app").hidden = false;
     $("#me").textContent = me().name;
-    renderInfo(); renderTeams(); renderEntries();
+    renderInfo(); renderTeams(); renderEntries(); renderMafia();
   }
 
   /* ---------- Mural e anfitrião ---------- */
@@ -408,7 +532,10 @@
     });
   } else showGate();
 
-  function refresh() { if (code && lastJson && document.visibilityState === "visible") load().catch(function () {}); }
-  setInterval(refresh, 15000);
+  function refresh() {
+    if (!code || !lastJson || document.visibilityState !== "visible") return;
+    load().then(function () { if (data.host && castOpen && mafia().players.length) return loadCast(); }).catch(function () {});
+  }
+  setInterval(refresh, 7000);
   document.addEventListener("visibilitychange", refresh);
 })();

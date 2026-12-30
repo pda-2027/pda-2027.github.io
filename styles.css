@@ -142,6 +142,20 @@ footer { text-align: center; }
 .ideas li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .55rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .ideas small { color: var(--soft); font-size: .9rem; display: block; }
 
+.role { padding: 1.125rem; border-radius: 1rem; background: var(--panel-2); display: grid; gap: .75rem; justify-items: start; }
+.role b { font: 400 2.25rem/1 var(--neon); }
+.wait { color: var(--soft); border-top: 1px solid var(--line); padding-top: .875rem; }
+.narrator { border-top: 1px solid var(--line); padding-top: 1.125rem; display: grid; gap: .875rem; }
+.role + .narrator { margin-top: 1.125rem; }
+.narrator h3 { font-size: 1.125rem; }
+.narrator p { color: var(--soft); }
+.narrator .chips, .narrator .ideas { margin-top: 0; }
+.pick[aria-pressed=true] { border-color: var(--c); }
+.pick[aria-pressed=false] { background: none; color: var(--soft); text-decoration: line-through; }
+.game .deal { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.game .deal label { margin: 0; }
+.deal select { width: auto; }
+
 .compose { margin: 1.25rem 0 2rem; max-width: 38rem; display: grid; gap: .875rem; justify-items: start; }
 .switch { display: flex; gap: .5rem; }
 .switch input { position: absolute; opacity: 0; }
