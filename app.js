@@ -8,15 +8,16 @@
   var COLORS = ["var(--pink)", "var(--cyan)", "var(--lime)", "var(--amber)", "var(--violet)", "var(--coral)"];
   var TEAM_NAMES = ["Doze Passas", "Cuecas Azuis", "Pé Direito", "Rolha Voadora", "Última Badalada", "Ressaca Futura"];
   var GAMES = [
+    { id: "trivia", name: "Trivia: trends de 2026", color: "var(--lime)",
+      text: "Memes, músicas, séries e tudo o que não saiu do feed este ano." },
     { id: "palavras", name: "Palavras em 30 segundos", color: "var(--pink)",
       text: "As categorias são vocês que escolhem. Só o admin vê as sugestões, para ninguém ir a pensar nelas.",
       ask: "Sugere uma categoria", hint: "Marcas de carros" },
     { id: "mafia", name: "Máfia", color: "var(--coral)",
       text: "A cidade adormece, os mafiosos acordam. De dia, todos votam em quem acham que está a mentir." },
-    { id: "trivia", name: "Trivia: trends de 2026", color: "var(--lime)",
-      text: "Memes, músicas, séries e tudo o que não saiu do feed este ano." },
     { id: "wavelength", name: "Wavelength", color: "var(--cyan)",
-      text: "Uma pessoa vê um ponto secreto numa escala e dá uma pista. A equipa tenta acertar no sítio." }
+      text: "Uma pessoa vê um ponto secreto numa escala e dá uma pista. A equipa tenta acertar no sítio.",
+      scale: ["Frio", "Quente"] }
   ];
   // Sem cores diferentes por papel, para ninguém o adivinhar ao longe.
   var ROLES = {
@@ -168,8 +169,13 @@
       store.set("code", code);
       if (mafia().round !== before) { roleOpen = false; castOpen = false; cast = null; }
       render();
-      if (before >= 0 && mafia().round !== before && mafia().players.indexOf(meId) >= 0) toast(mafia().narrator === meId ? "És o narrador da Máfia. Vê em Jogos." : "Já tens papel na Máfia. Vê em Jogos.");
+      if (before >= 0 && mafia().round !== before && mafia().players.indexOf(meId) >= 0) callToMafia();
     });
+  }
+  function callToMafia() {
+    document.dispatchEvent(new CustomEvent("pda:game", { detail: "mafia" }));
+    if (document.body.dataset.tab === "jogos") return;
+    toast(mafia().narrator === meId ? "És o narrador da Máfia. Vê em Jogos." : "Já tens papel na Máfia. Vê em Jogos.");
   }
   function act(fn, args, done) {
     return call(fn, args).then(load).then(function () { if (done) toast(done); }).catch(function (e) {
@@ -182,12 +188,14 @@
   /* ---------- Entrada ---------- */
   function showGate() {
     $("#app").hidden = true; $("#gate").hidden = false;
+    document.body.classList.add("at-gate");
     $("#codeField").hidden = Boolean(lastJson);
     var list = $("#knownList"); list.replaceChildren();
     data.players.forEach(function (p) {
       list.append(el("button", { type: "button", className: "chip", textContent: p.name, onclick: function () { enter(p.id); } }));
     });
     $("#known").hidden = !data.players.length;
+    announce();
   }
   function enter(id) {
     meId = id; store.set("me", id); roleOpen = false; castOpen = false; cast = null;
@@ -221,6 +229,7 @@
       b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1;
       $("#" + b.dataset.tab).hidden = !on;
     });
+    document.body.dataset.tab = id;
     store.set("tab", id);
   }
   $(".tabs").addEventListener("click", function (e) {
@@ -281,7 +290,9 @@
       for (var t = 1; t <= data.teams; t++) {
         var members = data.players.filter(function (p) { return p.team === t; });
         var list = el("div", { className: "chips" }); members.forEach(function (p) { list.append(chip(p)); });
-        var card = el("div", { className: "team" + (mine && mine.team === t ? " is-mine" : "") }, el("h2", { textContent: TEAM_NAMES[t - 1] }), list);
+        var isMine = Boolean(mine && mine.team === t);
+        // Os pontos entram depois, se houver jogos ao vivo. Sem eles, acende-se a equipa de quem está a ver.
+        var card = el("div", { className: "team" + (isMine ? " is-mine is-lit" : "") }, el("h2", { textContent: TEAM_NAMES[t - 1] }), list, el("div", { className: "points" }));
         card.style.setProperty("--c", COLORS[t - 1]);
         grid.append(card);
       }
@@ -293,8 +304,10 @@
   // As caixas de texto são criadas uma vez, para uma atualização não apagar o que se está a escrever.
   GAMES.forEach(function (g) {
     var card = el("article", { className: "game" }, el("h2", { textContent: g.name }), el("p", { textContent: g.text }));
+    card.id = "game-" + g.id;
     card.style.setProperty("--c", g.color);
     $("#games").append(card);
+    if (g.scale) card.append(el("div", { className: "dial" }, el("b", { textContent: g.scale[0] }), el("b", { textContent: g.scale[1] })));
     if (!g.ask) return;
     var input = el("input", { id: "g-" + g.id, maxLength: 140, placeholder: g.hint, autocomplete: "off" });
     var btn = el("button", { className: "btn", type: "submit", textContent: "Juntar" });
@@ -313,7 +326,7 @@
   store.set("device", device);
   var roleOpen = false, myRole = null, roleTimer;
   var castOpen = false, cast = null, skipped = {}, mafiaCount = 0;
-  $("#games").children[1].append(el("div", { id: "mafiaPlay" }));
+  $("#game-mafia").append(el("div", { id: "mafiaPlay" }));
 
   function mafia() { return data.mafia || { round: 0, players: [] }; }
 
@@ -339,9 +352,12 @@
     });
   }
 
+  // O crachá é igual para todos os papéis: só a placa muda, para ninguém o adivinhar ao longe.
+  function badge(text) { return el("div", { className: "badge" }, el("b", { textContent: text })); }
+
   // Só para quem calhou como narrador.
   function narratorPanel() {
-    var panel = el("div", { className: "role" }, el("b", { textContent: "Narrador" }),
+    var panel = el("div", { className: "role" }, badge("Narrador"),
       el("p", { textContent: "És tu que conduzes esta ronda. A lista diz quem é quem: não a deixes à vista." }),
       el("button", { type: "button", className: "btn", id: "castBtn", textContent: castOpen ? "Esconder papéis" : "Ver quem é quem", onclick: function () {
         castOpen = !castOpen; renderMafia();
@@ -394,12 +410,12 @@
     } else if (m.players.indexOf(meId) >= 0) {
       var open = roleOpen && myRole && myRole.key === m.round + ":" + meId;
       box.append(el("div", { className: "role" },
-        open ? el("b", { textContent: ROLES[myRole.role].name }) : null,
+        badge(open ? ROLES[myRole.role].name : "Papel secreto"),
         el("p", { textContent: open ? ROLES[myRole.role].text : "Já tens papel. Vê-o sem ninguém espreitar: esconde-se sozinho ao fim de 10 segundos." }),
         el("button", { type: "button", className: "btn", id: "roleBtn", textContent: open ? "Esconder" : "Ver o meu papel", onclick: toggleRole }),
         el("p", { textContent: "Narrador desta ronda: " + nameOf(m.narrator) })));
     } else if (m.players.length || !data.host) {
-      box.append(el("p", { className: "wait", textContent: m.players.length ? "Esta ronda começou sem ti. Entras na próxima." : "O teu papel secreto aparece aqui quando o admin começar a ronda." }));
+      box.append(badge("Papel secreto"), el("p", { className: "wait", textContent: m.players.length ? "Esta ronda começou sem ti. Entras na próxima." : "O teu papel secreto aparece aqui quando o admin começar a ronda." }));
     }
     if (data.host) box.append(hostMafia(m));
     if (focused && document.getElementById(focused)) document.getElementById(focused).focus();
@@ -417,10 +433,8 @@
     var wall = $("#wall"), posts = data.entries.filter(function (e) { return e.kind === "resolucao" || e.kind === "mensagem"; });
     if (!posts.length) return wall.replaceChildren(el("p", { className: "empty", textContent: "Ainda ninguém escreveu. Estreia tu o mural." }));
     wall.replaceChildren.apply(wall, posts.map(function (e) {
-      var note = el("article", { className: "note" }, el("p", { textContent: e.body }),
+      return el("article", { className: "note note--" + e.kind }, el("p", { textContent: e.body }),
         el("footer", {}, nameOf(e.player) + (e.kind === "resolucao" ? ", resolução" : ""), removeBtn("entry", e.id, "esta entrada")));
-      note.style.setProperty("--c", COLORS[parseInt(String(e.id).slice(0, 4), 16) % COLORS.length]);
-      return note;
     }));
   }
 
@@ -429,9 +443,20 @@
     $("#hostBtn").textContent = data.host ? "Sair de admin" : "Sou admin";
     if (!me()) return showGate();
     $("#gate").hidden = true; $("#app").hidden = false;
+    document.body.classList.remove("at-gate");
     $("#me").textContent = me().name;
     renderInfo(); renderTeams(); renderEntries(); renderMafia();
+    announce();
   }
+
+  // Diz aos jogos ao vivo (live/) quem está neste telemóvel. Sem eles, não faz nada.
+  function announce() {
+    var detail = { code: code, hostCode: data.host ? hostCode : "", device: device, me: me() || null,
+      players: data.players, teams: data.teams, teamNames: TEAM_NAMES, colors: COLORS };
+    window.PDA_STATE = detail;
+    document.dispatchEvent(new CustomEvent("pda:state", { detail: detail }));
+  }
+  document.addEventListener("pda:toast", function (e) { toast(e.detail); });
 
   /* ---------- Mural e admin ---------- */
   $("#post").addEventListener("change", function (e) {
@@ -491,6 +516,7 @@
       return;
     }
     var parts = [[Math.floor(left / 86400), "dia", "dias"], [Math.floor(left / 3600) % 24, "hora", "horas"], [Math.floor(left / 60) % 60, "minuto", "minutos"], [left % 60, "segundo", "segundos"]];
+    if (left < 86400) parts.shift();
     $("#count").replaceChildren.apply($("#count"), parts.map(function (p) {
       return el("div", {}, el("b", { textContent: String(p[0]).padStart(2, "0") }), el("span", { textContent: p[0] === 1 ? p[1] : p[2] }));
     }));
@@ -503,7 +529,7 @@
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     cv.width = innerWidth; cv.height = innerHeight;
     var x = innerWidth * (.25 + Math.random() * .5), y = innerHeight * (.25 + Math.random() * .2);
-    var hues = ["#ff4fa3", "#2fe0ff", "#c8ff4d", "#ffb53d"];
+    var hues = ["#ffc94a", "#ffe7ad", "#ff8ac4", "#e3222f"];
     for (var i = 0; i < n; i++) {
       var a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 7;
       sparks.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: hues[i % 4] });
