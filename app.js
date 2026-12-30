@@ -9,8 +9,8 @@
   var TEAM_NAMES = ["Doze Passas", "Cuecas Azuis", "Pé Direito", "Rolha Voadora", "Última Badalada", "Ressaca Futura"];
   var GAMES = [
     { id: "palavras", name: "Palavras em 30 segundos", color: "var(--pink)",
-      text: "O anfitrião explica as regras na festa. Até lá, precisamos de temas.",
-      ask: "Sugere um tema", hint: "Coisas que se levam para a praia" },
+      text: "As categorias são vocês que escolhem. Deixa aqui as tuas ideias.",
+      ask: "Sugere uma categoria", hint: "Marcas de carros" },
     { id: "mafia", name: "Máfia", color: "var(--coral)",
       text: "A cidade adormece, os mafiosos acordam. De dia, todos votam em quem acham que está a mentir.",
       ask: "Sugere uma personagem ou regra", hint: "O bruxo que salva uma pessoa" },
