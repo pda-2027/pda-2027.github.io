@@ -9,7 +9,7 @@
   var TEAM_NAMES = ["Doze Passas", "Cuecas Azuis", "Pé Direito", "Rolha Voadora", "Última Badalada", "Ressaca Futura"];
   var GAMES = [
     { id: "palavras", name: "Palavras em 30 segundos", color: "var(--pink)",
-      text: "As categorias são vocês que escolhem. Só o anfitrião vê as sugestões, para ninguém ir a pensar nelas.",
+      text: "As categorias são vocês que escolhem. Só o admin vê as sugestões, para ninguém ir a pensar nelas.",
       ask: "Sugere uma categoria", hint: "Marcas de carros" },
     { id: "mafia", name: "Máfia", color: "var(--coral)",
       text: "A cidade adormece, os mafiosos acordam. De dia, todos votam em quem acham que está a mentir." },
@@ -31,11 +31,11 @@
     poucos_jogadores: "Faltam pessoas. São precisas 5 com um mafioso, já com o narrador, e mais 2 por cada mafioso extra.",
     nao_narrador: "Só o narrador desta ronda pode ver os papéis.",
     codigo_invalido: "Esse não é o código da festa. Confirma na mensagem do convite.",
-    anfitriao_invalido: "Esse não é o código do anfitrião.",
+    anfitriao_invalido: "Esse não é o código de admin.",
     nome_invalido: "Escreve um nome com 2 a 30 letras.",
     texto_invalido: "O texto tem de ter entre 2 e 280 caracteres.",
     demasiados: "Já deixaste muitas entradas. Dá lugar aos outros!",
-    festa_cheia: "A lista já está cheia. Fala com o anfitrião.",
+    festa_cheia: "A lista já está cheia. Fala com o admin.",
     pessoa_desconhecida: "O teu registo foi apagado. Regista-te outra vez."
   };
   function message(err) {
@@ -265,14 +265,14 @@
       wrap.append(el("div", {}, el("h2", { textContent: "Programa" }), ul));
     }
     if (i.notes) wrap.append(el("div", {}, el("h2", { textContent: "Bom saber" }), el("p", { className: "pre", textContent: i.notes })));
-    box.replaceChildren(wrap.children.length ? wrap : el("p", { className: "empty", textContent: "A morada e o programa aparecem aqui assim que o anfitrião os puser." }));
+    box.replaceChildren(wrap.children.length ? wrap : el("p", { className: "empty", textContent: "A morada e o programa aparecem aqui assim que o admin os puser." }));
   }
 
   function renderTeams() {
     var n = data.players.length, mine = me(), box = $("#teams");
     $("#teamsTitle").textContent = data.teams && mine && mine.team ? "A tua equipa: " + TEAM_NAMES[mine.team - 1] : "Equipas";
     if (!data.teams) {
-      $("#teamsLead").textContent = (n === 1 ? "1 pessoa registada." : n + " pessoas registadas.") + " As equipas saem quando o anfitrião fizer o sorteio.";
+      $("#teamsLead").textContent = (n === 1 ? "1 pessoa registada." : n + " pessoas registadas.") + " As equipas saem quando o admin fizer o sorteio.";
       var chips = el("div", { className: "chips" }); data.players.forEach(function (p) { chips.append(chip(p)); });
       box.replaceChildren(chips);
     } else {
@@ -302,7 +302,7 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault(); if (!input.value.trim()) return input.focus();
       btn.disabled = true;
-      act("pda_add", { p_code: code, p_player: meId, p_kind: g.id, p_body: input.value }, "Categoria guardada. Só o anfitrião a vê.")
+      act("pda_add", { p_code: code, p_player: meId, p_kind: g.id, p_body: input.value }, "Categoria guardada. Só o admin a vê.")
         .then(function () { input.value = ""; }).catch(function () {}).finally(function () { btn.disabled = false; });
     });
     card.append(form, el("ul", { className: "ideas", id: "l-" + g.id }));
@@ -359,10 +359,10 @@
     return panel;
   }
 
-  // O anfitrião começa e termina rondas, mas também joga: nunca vê os papéis.
+  // O admin começa e termina rondas, mas também joga: nunca vê os papéis.
   function hostMafia(m) {
     var playing = data.players.filter(function (p) { return !skipped[p.id]; });
-    // Um mafioso por cada quatro jogadores, sem contar o narrador, arredondado para baixo; o anfitrião pode mudar.
+    // Um mafioso por cada quatro jogadores, sem contar o narrador, arredondado para baixo; o admin pode mudar.
     var n = playing.length, auto = Math.max(1, Math.floor((n - 1) / 4)), count = mafiaCount || auto;
     var chips = el("div", { className: "chips" });
     data.players.forEach(function (p) {
@@ -399,7 +399,7 @@
         el("button", { type: "button", className: "btn", id: "roleBtn", textContent: open ? "Esconder" : "Ver o meu papel", onclick: toggleRole }),
         el("p", { textContent: "Narrador desta ronda: " + nameOf(m.narrator) })));
     } else if (m.players.length || !data.host) {
-      box.append(el("p", { className: "wait", textContent: m.players.length ? "Esta ronda começou sem ti. Entras na próxima." : "O teu papel secreto aparece aqui quando o anfitrião começar a ronda." }));
+      box.append(el("p", { className: "wait", textContent: m.players.length ? "Esta ronda começou sem ti. Entras na próxima." : "O teu papel secreto aparece aqui quando o admin começar a ronda." }));
     }
     if (data.host) box.append(hostMafia(m));
     if (focused && document.getElementById(focused)) document.getElementById(focused).focus();
@@ -426,14 +426,14 @@
 
   function render() {
     document.body.classList.toggle("is-host", Boolean(data.host));
-    $("#hostBtn").textContent = data.host ? "Sair do modo anfitrião" : "Sou o anfitrião";
+    $("#hostBtn").textContent = data.host ? "Sair de admin" : "Sou admin";
     if (!me()) return showGate();
     $("#gate").hidden = true; $("#app").hidden = false;
     $("#me").textContent = me().name;
     renderInfo(); renderTeams(); renderEntries(); renderMafia();
   }
 
-  /* ---------- Mural e anfitrião ---------- */
+  /* ---------- Mural e admin ---------- */
   $("#post").addEventListener("change", function (e) {
     if (e.target.name === "kind") $("#postBody").placeholder = e.target.value === "resolucao" ? "Em 2027 vou…" : "Uma mensagem para o grupo";
   });

@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <p class="demo" id="demo" hidden>Modo de teste: os dados ficam só neste browser. Código da festa: <b>demo</b>. Código do anfitrião: <b>host</b>.</p>
+  <p class="demo" id="demo" hidden>Modo de teste: os dados ficam só neste browser. Código da festa: <b>demo</b>. Código de admin: <b>host</b>.</p>
 
   <!-- Entrada: a primeira coisa que toda a gente vê -->
   <main class="gate" id="gate" hidden>
@@ -44,7 +44,10 @@
   <div class="app" id="app" hidden>
     <header class="top">
       <div class="sign sign--small" aria-label="Passagem de Ano 2027"><span>202</span><span class="flip"><i class="old">6</i><i class="new">7</i></span></div>
-      <button class="me" id="me" type="button" title="Trocar de pessoa"></button>
+      <div class="who">
+        <button class="me" id="me" type="button" title="Trocar de pessoa"></button>
+        <button class="me admin" id="hostBtn" type="button">Sou admin</button>
+      </div>
     </header>
 
     <nav class="tabs" role="tablist" aria-label="Secções">
@@ -95,14 +98,13 @@
       </section>
     </main>
 
-    <footer><button class="link" id="hostBtn" type="button">Sou o anfitrião</button></footer>
   </div>
 
   <dialog id="hostDialog">
     <form method="dialog" id="hostForm" novalidate>
-      <h2>Entrar como anfitrião</h2>
+      <h2>Entrar como admin</h2>
       <p>Podes sortear equipas, editar as informações e apagar entradas.</p>
-      <div class="field"><label for="hostCode">Código do anfitrião</label><input id="hostCode" type="password" autocomplete="off"></div>
+      <div class="field"><label for="hostCode">Código de admin</label><input id="hostCode" type="password" autocomplete="off"></div>
       <p class="error" id="hostError" role="alert" hidden></p>
       <div class="row"><button class="btn" type="submit">Entrar</button><button class="btn btn--line" type="button" data-close>Cancelar</button></div>
     </form>
