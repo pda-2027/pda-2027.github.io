@@ -139,7 +139,29 @@ describe("missions", () => {
   });
 });
 
+describe("who is connected", () => {
+  test("everyone sees who would get the game while they wait for it", async () => {
+    await openApp(createWorld(), { host: true });
+    connect(liveState({ host: true, online: ["Ana", "Bruno"] }));
+    for (const game of ["#sidesPlay", "#triviaPlay"]) {
+      expect(get(`${game} .online`).textContent).toContain("Ligados agora (2): Ana, Bruno");
+      expect(get(`${game} .online`).textContent).toContain("Por ligar: Carla, Duarte, Eva.");
+    }
+    connect(liveState({ host: false, online: ["Ana", "Carla"] }));
+    expect(get("#sidesPlay .online").textContent).toContain("Ligados agora (2): Ana, Carla");
+  });
+});
+
 describe("the connection", () => {
+  test("a phone that cannot connect is told what to do, until it connects", async () => {
+    await openApp(createWorld());
+    expect(get("#sidesPlay").textContent).toContain("A ligar");
+    await settle(8000);
+    expect(get("#sidesPlay").textContent).toContain("usa os dados móveis");
+    connect(liveState());
+    expect(get("#sidesPlay").textContent).not.toContain("dados móveis");
+  });
+
   test("a line that died in silence is dialled again", async () => {
     await openApp(createWorld());
     connect(liveState());

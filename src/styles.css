@@ -342,6 +342,9 @@ body:not([data-stage=lobby]) #lobbyPage, [data-stage=lobby] .back { display: non
 .timer[data-phase=over] { background: var(--red); background-clip: padding-box; border-color: var(--red-deep); color: #fff; }
 .timer[data-phase=over] .timer-number { font-size: 4rem; line-height: 1.2; }
 
+.online { display: grid; gap: .375rem; max-width: 24rem; font-size: .9375rem; text-wrap: balance; }
+.online b { color: var(--gold-light); }
+
 /* Sides: two podiums. They stay where they are when the votes are revealed. */
 .steps { display: flex; justify-content: space-between; width: 100%; margin-bottom: 1rem; }
 .duel { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; width: 100%; margin-top: .5rem; }

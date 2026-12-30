@@ -2,6 +2,7 @@ import { Show, untrack, type JSX } from "solid-js";
 import { Connecting } from "./Connecting.tsx";
 import { useLive } from "./live.ts";
 import type { Side, SidesResult, SidesState, SidesStep } from "./protocol.ts";
+import { Online } from "./Online.tsx";
 import { findLosers, isPlaying, judge, percentOf, type Verdict } from "./sides-result.ts";
 
 const VERDICTS: Readonly<Record<Verdict, string>> = { pays: "Paga!", safe: "Safaste-te!", out: "Ficaste de fora desta" };
@@ -19,7 +20,7 @@ export function Sides(): JSX.Element {
         {(state) => (
           <>
             <Show when={state().host && isPlaying(state().sides)}><HostControls sides={state().sides} /></Show>
-            <Show when={isPlaying(state().sides)} fallback={<Waiting sides={state().sides} isHost={state().host} />}><Round sides={state().sides} /></Show>
+            <Show when={isPlaying(state().sides)} fallback={<Waiting sides={state().sides} online={state().online} isHost={state().host} />}><Round sides={state().sides} /></Show>
           </>
         )}
       </Show>
@@ -27,18 +28,33 @@ export function Sides(): JSX.Element {
   );
 }
 
-function Waiting(props: SidesProps & { readonly isHost: boolean }): JSX.Element {
+interface WaitingProps extends SidesProps {
+  readonly online: readonly string[];
+  readonly isHost: boolean;
+}
+
+function Waiting(props: WaitingProps): JSX.Element {
   const live = useLive();
   const isOver = (): boolean => props.sides.phase === "finished";
   const start = (): void => void live.send({ type: "sides", step: "start", round: props.sides.round });
   return (
     <div class="role">
-      <div class="duel is-off" aria-hidden="true"><span class="side side--left">Este</span><span class="side side--right">Ou este</span></div>
-      <Show when={props.isHost} fallback={<p class="wait">{isOver() ? "Fim do jogo!" : "Começa quando o admin quiser. Fica por perto: tens 15 segundos para cada pergunta."}</p>}>
+      <Show when={props.isHost} fallback={<Podiums isOver={isOver()} />}>
         <p class="wait">{isOver() ? "Fim do jogo!" : "São 10 perguntas, e também votas."}</p>
         <button type="button" class="btn" id="sidesStart" onClick={start}>{isOver() ? "Jogar outra vez" : "Começar"}</button>
       </Show>
+      <Online names={props.online} />
     </div>
+  );
+}
+
+/** The podiums wait on stage with their lights off. */
+function Podiums(props: { readonly isOver: boolean }): JSX.Element {
+  return (
+    <>
+      <div class="duel is-off" aria-hidden="true"><span class="side side--left">Este</span><span class="side side--right">Ou este</span></div>
+      <p class="wait">{props.isOver ? "Fim do jogo!" : "Começa quando o admin quiser. Fica por perto: tens 15 segundos para cada pergunta."}</p>
+    </>
   );
 }
 

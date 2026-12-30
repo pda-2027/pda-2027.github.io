@@ -117,7 +117,7 @@ type LiveChanges = Partial<Omit<LiveState, "trivia" | "sides">> & { readonly tri
 
 export function liveState(changes: LiveChanges = {}): LiveState {
   const { trivia, sides, ...rest } = changes;
-  return { type: "state", host: false, scores: [0, 0, 0], missionsOn: true, ...rest, trivia: { ...IDLE, ...trivia }, sides: { ...NO_SIDES, ...sides } };
+  return { type: "state", host: false, scores: [0, 0, 0], missionsOn: true, online: [], ...rest, trivia: { ...IDLE, ...trivia }, sides: { ...NO_SIDES, ...sides } };
 }
 
 export function connect(state: LiveState): FakeSocket {
