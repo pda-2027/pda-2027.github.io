@@ -46,11 +46,25 @@ export interface SidesState {
   readonly result: SidesResult | null;
 }
 
+/** The games that can fill every phone at once. */
+export type StageGame = "trivia" | "words" | "sides" | "mafia";
+
+/** The clock of the words game. */
+export interface ClockState {
+  /** Tells one run from the next, or nothing while it is stopped. */
+  readonly endsAt: number | null;
+  /** Zero once the time is up. */
+  readonly remainingMs: number;
+}
+
 export interface LiveState {
   readonly type: "state";
   readonly host: boolean;
+  /** The game every phone has to show, or nothing. */
+  readonly stage: StageGame | null;
   readonly trivia: TriviaState;
   readonly sides: SidesState;
+  readonly clock: ClockState;
   readonly scores: readonly number[];
   readonly missionsOn: boolean;
   /** The names of who is connected right now. */
@@ -85,6 +99,8 @@ export type PhoneMessage =
   | { readonly type: "vote"; readonly side: Side; readonly round: number }
   | { readonly type: "sides"; readonly step: SidesStep; readonly round: number }
   | { readonly type: "trivia"; readonly step: TriviaStep; readonly position: number }
+  | { readonly type: "stage"; readonly game: StageGame | null }
+  | { readonly type: "clock"; readonly on: boolean }
   | { readonly type: "score"; readonly team: number; readonly delta: 1 | -1 }
   | { readonly type: "score_reset" | "teams_drawn" | "mission" }
   | { readonly type: "mission_end"; readonly outcome: MissionOutcome }

@@ -1,4 +1,6 @@
 import { createMemo, createSignal, For, Show, type JSX } from "solid-js";
+import { useLive } from "../live/live.ts";
+import type { StageGame } from "../live/protocol.ts";
 import { useApi } from "../party/api-context.ts";
 import { explain } from "../party/errors.ts";
 import { useParty } from "../party/party.ts";
@@ -9,6 +11,7 @@ import { hasEnoughPeople, MAFIA_COUNTS, suggestMafia } from "./mafia-rules.ts";
 export function MafiaHost(): JSX.Element {
   const party = useParty();
   const api = useApi();
+  const live = useLive();
   const [skipped, setSkipped] = createSignal<ReadonlySet<string>>(new Set());
   const [chosen, setChosen] = createSignal(0);
   const [isDealing, setIsDealing] = createSignal(false);
@@ -21,6 +24,10 @@ export function MafiaHost(): JSX.Element {
     if (!next.delete(player)) next.add(player);
     setSkipped(next);
   };
+  /** Without the live server, players are still called through the database. */
+  const showEveryone = (game: StageGame | null): void => {
+    if (live.state()) live.send({ type: "stage", game });
+  };
   const deal = async (): Promise<void> => {
     const count = chosen() || automatic();
     if (!hasEnoughPeople(playing().length, count)) {
@@ -30,18 +37,20 @@ export function MafiaHost(): JSX.Element {
     setIsDealing(true);
     const hostCode = party.hostCode();
     const players = playing().map(({ id }) => id);
-    await party.act(() => api.dealRoles(hostCode, players, count));
+    const isDealt = await party.act(() => api.dealRoles(hostCode, players, count));
+    if (isDealt) showEveryone("mafia");
     setIsDealing(false);
   };
-  const end = (): void => {
+  const end = async (): Promise<void> => {
     if (!confirm("Terminar a ronda? Os papéis desaparecem dos telemóveis.")) return;
     const hostCode = party.hostCode();
-    void party.act(() => api.endRound(hostCode), "Ronda terminada");
+    const isEnded = await party.act(() => api.endRound(hostCode), "Ronda terminada");
+    if (isEnded) showEveryone(null);
   };
   return (
     <div class="narrator">
       <h3>{isRunning() ? "Ronda a decorrer" : "Começar uma ronda"}</h3>
-      <Show when={isRunning()}><button type="button" class="btn btn--line" id="endBtn" onClick={end}>Terminar ronda</button></Show>
+      <Show when={isRunning()}><button type="button" class="btn btn--line" id="endBtn" onClick={() => void end()}>Terminar ronda</button></Show>
       <p>{`Toca em quem fica de fora. ${describeEntries(playing().length)} no sorteio, e uma delas sai como narrador.`}</p>
       <div class="chips">
         <For each={party.players()}>

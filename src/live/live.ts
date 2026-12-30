@@ -1,31 +1,35 @@
-import { createContext, createEffect, createMemo, on, onCleanup, onMount, useContext, type Accessor } from "solid-js";
+import { createContext, createEffect, createMemo, createSignal, on, onCleanup, onMount, useContext, type Accessor } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
 import type { Party } from "../party/party.ts";
-import { callToGame, goToTab } from "../ui/navigation.ts";
+import { goToGame, goToTab } from "../ui/navigation.ts";
 import { showToast } from "../ui/toast.ts";
 import { Connection } from "./connection.ts";
 import { createMissionView } from "./mission-view.ts";
-import { isPlaying } from "./sides-result.ts";
-import { explainRefusal, type Identity, type LiveState, type Mission, type PhoneMessage, type ServerMessage } from "./protocol.ts";
+import { explainRefusal, type Identity, type LiveState, type Mission, type PhoneMessage, type ServerMessage, type StageGame } from "./protocol.ts";
 
 export interface Live {
   /** False when the site has no live server, so nothing about it is shown. */
   readonly isAvailable: boolean;
   /** Nothing while there is no connection, or nobody is on this phone. */
   readonly state: Accessor<LiveState | null>;
+  /** The game this phone cannot leave while the host has it on every phone. The host is never held. */
+  readonly heldGame: Accessor<StageGame | null>;
   readonly mission: Accessor<Mission | null>;
   hideMission(): void;
   /** Answers whether the message left. If not, the person has been told. */
   send(message: PhoneMessage): boolean;
 }
 
+const RELEASE_MS = 15_000;
+
 /** The live games: the server decides everything, and this only keeps what it says. */
 export function createLive(party: Party, url = ""): Live {
   const [store, setStore] = createStore<{ state: LiveState | null }>({ state: null });
   const mission = createMissionView();
-  const connection = url ? new Connection(url, { onMessage: receive, onDrop: () => setStore("state", null) }) : null;
-  let wasAsking = false;
-  let wasChoosing = false;
+  const connection = url ? new Connection(url, { onMessage: receive, onDrop: drop }) : null;
+  const [heldGame, setHeldGame] = createSignal<StageGame | null>(null);
+  let lastStage: StageGame | null = null;
+  let releaseTimer: ReturnType<typeof setTimeout> | undefined;
 
   const identity = createMemo<Identity | null>(() => {
     const me = party.me();
@@ -37,10 +41,16 @@ export function createLive(party: Party, url = ""): Live {
   createEffect(on(news, () => connection?.identify(identity())));
   createEffect(on(() => party.me()?.id, (player) => {
     mission.hide();
-    if (!player) setStore("state", null);
+    lastStage = null;
+    if (player) return;
+    setStore("state", null);
+    setHeldGame(null);
   }));
   wakeWithTheScreen(() => connection?.wake());
-  onCleanup(() => connection?.close());
+  onCleanup(() => {
+    clearTimeout(releaseTimer);
+    connection?.close();
+  });
 
   function receive(message: ServerMessage): void {
     if (message.type === "state") follow(message);
@@ -49,18 +59,26 @@ export function createLive(party: Party, url = ""): Live {
     else if (message.type === "refused") sayRefusal(message.code);
   }
 
-  /** A new game goes on everyone's stage. A phone that only reconnected stays where it was. */
+  /** A new game takes every phone to it, wherever it was. A phone that only reconnected stays where it was. */
   function follow(state: LiveState): void {
     if (!party.me()) return;
-    const isAsking = state.trivia.question !== null;
-    const isNewRound = isAsking && !wasAsking;
-    wasAsking = isAsking;
-    const isChoosing = isPlaying(state.sides);
-    const isNewGame = isChoosing && !wasChoosing;
-    wasChoosing = isChoosing;
+    clearTimeout(releaseTimer);
     setStore("state", reconcile(state));
-    if (isNewRound) callToGame("trivia", "A trivia começou. Vê em Jogos.");
-    if (isNewGame) bringToSides();
+    setHeldGame(state.host ? null : state.stage);
+    if (state.stage === lastStage) return;
+    lastStage = state.stage;
+    if (!state.stage) return;
+    goToTab("games");
+    goToGame(state.stage);
+    // Roles and teams live in the database, and nobody should wait for its next refresh.
+    void party.refresh();
+  }
+
+  /** A short network failure does not send anyone out of the game. */
+  function drop(): void {
+    if (!store.state) return;
+    setStore("state", null);
+    releaseTimer = setTimeout(() => setHeldGame(null), RELEASE_MS);
   }
 
   function send(message: PhoneMessage): boolean {
@@ -69,13 +87,7 @@ export function createLive(party: Party, url = ""): Live {
     return isSent;
   }
 
-  return { isAvailable: connection !== null, state: () => store.state, mission: mission.current, hideMission: mission.hide, send };
-}
-
-/** Nobody has time to look for a question that lasts 15 seconds, so this game also brings its page. */
-function bringToSides(): void {
-  goToTab("games");
-  callToGame("sides", "");
+  return { isAvailable: connection !== null, state: () => store.state, heldGame, mission: mission.current, hideMission: mission.hide, send };
 }
 
 function sayRefusal(code: string): void {

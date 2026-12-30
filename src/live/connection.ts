@@ -106,8 +106,10 @@ export class Connection {
     this.#retryTimer = setTimeout(retry, longest * (0.5 + Math.random() / 2));
   }
 
+  /** The old line is dead, so nothing on screen may look as if it still worked. */
   #redial(): void {
     this.#hangUp();
+    this.#listener.onDrop();
     this.#dial();
   }
 

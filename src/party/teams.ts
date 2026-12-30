@@ -15,3 +15,12 @@ export function findLeaders(scores: readonly number[]): number[] {
   const isUntouched = scores.every((points) => points === 0);
   return isUntouched ? [] : scores.flatMap((points, index) => (points === best ? [index + 1] : []));
 }
+
+export function describeWinners(scores: readonly number[]): string {
+  const leaders = findLeaders(scores);
+  const names = leaders.map(teamName);
+  if (names.length === 0) return "Ninguém marcou pontos!";
+  const points = Math.max(...scores);
+  const total = points === 1 ? "1 ponto" : `${points} pontos`;
+  return names.length === 1 ? `${names[0]} em primeiro, com ${total}!` : `Empate em primeiro, com ${total}: ${names.join(" e ")}!`;
+}
