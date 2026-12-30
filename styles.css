@@ -132,6 +132,7 @@ footer { text-align: center; }
 .game { background: var(--panel); border: 1px solid var(--line); border-radius: 1.25rem; padding: 1.25rem; min-width: 0; }
 .game h2 { font: 400 1.75rem/1.1 var(--neon); color: var(--c); }
 .game > p { color: var(--soft); margin: .5rem 0 1.125rem; }
+.game > p:last-child { margin-bottom: 0; }
 .game label { display: block; font-weight: 700; margin-bottom: .375rem; }
 .ask { display: flex; gap: .5rem; }
 .ask input { min-width: 0; flex: 1; }

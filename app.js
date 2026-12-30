@@ -12,14 +12,11 @@
       text: "As categorias são vocês que escolhem. Deixa aqui as tuas ideias.",
       ask: "Sugere uma categoria", hint: "Marcas de carros" },
     { id: "mafia", name: "Máfia", color: "var(--coral)",
-      text: "A cidade adormece, os mafiosos acordam. De dia, todos votam em quem acham que está a mentir.",
-      ask: "Sugere uma personagem ou regra", hint: "O bruxo que salva uma pessoa" },
+      text: "A cidade adormece, os mafiosos acordam. De dia, todos votam em quem acham que está a mentir." },
     { id: "trivia", name: "Trivia: trends de 2026", color: "var(--lime)",
-      text: "Memes, músicas, séries e tudo o que não saiu do feed este ano.",
-      ask: "Que trend tem de entrar?", hint: "Aquela música que ninguém aguenta" },
+      text: "Memes, músicas, séries e tudo o que não saiu do feed este ano." },
     { id: "wavelength", name: "Wavelength", color: "var(--cyan)",
-      text: "Uma pessoa vê um ponto secreto numa escala e dá uma pista. A equipa tenta acertar no sítio.",
-      ask: "Sugere uma escala", hint: "Má prenda ↔ Boa prenda" }
+      text: "Uma pessoa vê um ponto secreto numa escala e dá uma pista. A equipa tenta acertar no sítio." }
   ];
   var ERRORS = {
     codigo_invalido: "Esse não é o código da festa. Confirma na mensagem do convite.",
@@ -259,6 +256,10 @@
 
   // As caixas de texto são criadas uma vez, para uma atualização não apagar o que se está a escrever.
   GAMES.forEach(function (g) {
+    var card = el("article", { className: "game" }, el("h2", { textContent: g.name }), el("p", { textContent: g.text }));
+    card.style.setProperty("--c", g.color);
+    $("#games").append(card);
+    if (!g.ask) return;
     var input = el("input", { id: "g-" + g.id, maxLength: 140, placeholder: g.hint, autocomplete: "off" });
     var btn = el("button", { className: "btn", type: "submit", textContent: "Juntar" });
     var form = el("form", { noValidate: true }, el("label", { htmlFor: input.id, textContent: g.ask }), el("div", { className: "ask" }, input, btn));
@@ -268,13 +269,12 @@
       act("pda_add", { p_code: code, p_player: meId, p_kind: g.id, p_body: input.value }, "Sugestão guardada")
         .then(function () { input.value = ""; }).catch(function () {}).finally(function () { btn.disabled = false; });
     });
-    var card = el("article", { className: "game" }, el("h2", { textContent: g.name }), el("p", { textContent: g.text }), form, el("ul", { className: "ideas", id: "l-" + g.id }));
-    card.style.setProperty("--c", g.color);
-    $("#games").append(card);
+    card.append(form, el("ul", { className: "ideas", id: "l-" + g.id }));
   });
 
   function renderEntries() {
     GAMES.forEach(function (g) {
+      if (!g.ask) return;
       var list = $("#l-" + g.id), items = data.entries.filter(function (e) { return e.kind === g.id; });
       list.hidden = !items.length;
       list.replaceChildren.apply(list, items.map(function (e) {
