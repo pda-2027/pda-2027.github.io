@@ -144,8 +144,11 @@ footer { text-align: center; }
 
 .role { padding: 1.125rem; border-radius: 1rem; background: var(--panel-2); display: grid; gap: .75rem; justify-items: start; }
 .role b { font: 400 2.25rem/1 var(--neon); }
+.role .ideas { justify-self: stretch; margin: 0; }
+.role .ideas b { font: inherit; font-weight: 800; }
+.wait + .narrator { margin-top: .875rem; }
 .wait { color: var(--soft); border-top: 1px solid var(--line); padding-top: .875rem; }
-.narrator { border-top: 1px solid var(--line); padding-top: 1.125rem; display: grid; gap: .875rem; }
+.narrator { border-top: 1px solid var(--line); padding-top: 1.125rem; display: grid; gap: .875rem; justify-items: start; }
 .role + .narrator { margin-top: 1.125rem; }
 .narrator h3 { font-size: 1.125rem; }
 .narrator p { color: var(--soft); }
