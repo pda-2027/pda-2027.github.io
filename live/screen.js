@@ -1,5 +1,5 @@
 import { addGame, openGame, setAvailable } from "../games/lobby.js";
-import { el, redraw } from "../shared/dom.js";
+import { el, redraw, toast } from "../shared/dom.js";
 import { drawMissions } from "./missions.js";
 import { arePointsMissing, clearPoints, drawPoints, drawScoreTools } from "./scores.js";
 import { drawTrivia } from "./trivia.js";
@@ -19,7 +19,7 @@ export class Screen {
 
   #drawTrivia(live) {
     const content = live && { ...peopleIn(live), trivia: live.state.trivia, host: live.state.host };
-    if (this.#hasChanged("trivia", content)) redraw(this.#boxes.trivia, live ? drawTrivia(live) : []);
+    if (this.#hasChanged("trivia", content)) redraw(this.#boxes.trivia, live ? drawTrivia(live) : drawConnecting());
     const isAsking = live !== null && live.state.trivia.question !== null;
     this.#boxes.triviaCard.classList.toggle("is-asking", isAsking);
     if (live) this.#callToTrivia(isAsking);
@@ -29,7 +29,9 @@ export class Screen {
   #callToTrivia(isAsking) {
     const isNewRound = isAsking && !this.#wasAsking;
     this.#wasAsking = isAsking;
-    if (isNewRound) openGame("trivia");
+    if (!isNewRound) return;
+    openGame("trivia");
+    if (document.body.dataset.tab !== "jogos") toast("A trivia começou. Vê em Jogos.");
   }
 
   #drawMissions(live) {
@@ -54,6 +56,10 @@ export class Screen {
     this.#drawn.set(name, key);
     return true;
   }
+}
+
+function drawConnecting() {
+  return [el("p", { className: "wait", textContent: "A ligar aos jogos ao vivo…" })];
 }
 
 function peopleIn({ party }) {

@@ -33,6 +33,11 @@ export class Session {
     this.#connection.wake();
   }
 
+  /** New teams start level, and nobody is locked out of the question on screen. */
+  restartForNewTeams() {
+    this.#send({ type: "teams_drawn" });
+  }
+
   #receive(message) {
     switch (message.type) {
       case "state":
@@ -55,6 +60,7 @@ export class Session {
   #send(message) {
     const isSent = this.#connection.send(message);
     if (!isSent) toast("Sem ligação aos jogos. Já estamos a tentar outra vez.");
+    return isSent;
   }
 
   #draw() {

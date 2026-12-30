@@ -1,6 +1,9 @@
 const FIRST_RETRY_MS = 1000;
 const LONGEST_RETRY_MS = 20000;
 const ANSWER_TIMEOUT_MS = 8000;
+const HEARTBEAT_MS = 15000;
+// Written exactly as the server expects it, so it can answer without waking up.
+const PING = { type: "ping" };
 
 /** Keeps one phone connected to the party, and reconnects by itself when the network fails. */
 export class Connection {
@@ -17,6 +20,7 @@ export class Connection {
     this.#url = url;
     this.#onMessage = onMessage;
     this.#onDrop = onDrop;
+    setInterval(() => this.send(PING), HEARTBEAT_MS);
   }
 
   /** Says who is on this phone. `null` leaves the party. */
@@ -37,7 +41,18 @@ export class Connection {
   send(message) {
     if (!this.#isOpen()) return false;
     this.#socket.send(JSON.stringify(message));
+    this.#expectAnswer();
     return true;
+  }
+
+  /** The server answers everything. Silence means the connection died without telling anyone. */
+  #expectAnswer() {
+    this.#answerTimer ??= setTimeout(() => this.#redial(), ANSWER_TIMEOUT_MS);
+  }
+
+  #stopWaiting() {
+    clearTimeout(this.#answerTimer);
+    this.#answerTimer = undefined;
   }
 
   #isOpen() {
@@ -55,12 +70,10 @@ export class Connection {
 
   #sayHello() {
     this.send({ type: "hello", ...this.#identity });
-    clearTimeout(this.#answerTimer);
-    this.#answerTimer = setTimeout(() => this.#redial(), ANSWER_TIMEOUT_MS);
   }
 
   #receive(message) {
-    clearTimeout(this.#answerTimer);
+    this.#stopWaiting();
     if (message.type === "state") this.#failures = 0;
     if (message.code === "sem_ligacao") this.#retryLater(() => this.wake());
     this.#onMessage(message);
@@ -69,6 +82,7 @@ export class Connection {
   #dropped(socket) {
     if (socket !== this.#socket) return;
     this.#socket = null;
+    this.#stopWaiting();
     this.#onDrop();
     if (this.#identity) this.#retryLater(() => this.#dial());
   }
@@ -88,7 +102,7 @@ export class Connection {
 
   #hangUp() {
     clearTimeout(this.#retryTimer);
-    clearTimeout(this.#answerTimer);
+    this.#stopWaiting();
     const socket = this.#socket;
     this.#socket = null;
     socket?.close();

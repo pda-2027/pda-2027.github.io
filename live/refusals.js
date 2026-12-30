@@ -4,6 +4,7 @@ const SENTENCES = {
   equipa_bloqueada: "A tua equipa já falhou esta pergunta.",
   missao_terminada: "Essa missão já acabou. Vê a próxima.",
   missoes_desligadas: "As missões estão desligadas.",
+  sem_sessao: "Ainda estamos a ligar. Tenta outra vez.",
   sem_equipas: "Falta sortear as equipas.",
   tarde_demais: "Alguém foi mais rápido.",
 };

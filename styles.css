@@ -102,6 +102,9 @@ body::after {
   background: linear-gradient(270deg, #0000 88%, #12042d80), repeating-linear-gradient(270deg, #3d1269 0, #7a35b5 5%, #4a1780 9%, #2a0b4d 12.5%);
 }
 
+.loading { padding: 40dvh var(--gutter) 0; text-align: center; font: 400 1.5rem/1.2 var(--show); color: var(--gold-light); animation: appear 300ms 700ms backwards; } /* só se vê com a internet lenta */
+@keyframes appear { from { opacity: 0; } }
+
 /* Letras de feira: chapa vermelha, rebordo dourado e uma fila de lâmpadas */
 .marquee { display: block; width: calc(100% + 1.5rem); margin-inline: -.75rem; overflow: visible; }
 .marquee path, .marquee use { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -135,6 +138,7 @@ body::after {
 .ticket input:not([type=radio]) { min-height: 3.25rem; border-color: #8a6a55; background: #fffdf6; color: var(--ink); font-weight: 700; font-size: 1.125rem; }
 .ticket ::placeholder { color: #7d6456; font-weight: 500; font-size: 1rem; letter-spacing: -.01em; }
 @media (max-width: 22rem) { .ticket ::placeholder { font-size: .875rem; } }
+.ticket .btn:focus-visible { outline-color: var(--red-deep); }
 .ticket input:focus { border-color: var(--red); outline-color: var(--red); }
 .ticket .error { color: #a80f1f; }
 .ticket .btn { width: 100%; min-height: 3.5rem; border-color: var(--red); background: var(--red); color: #fff; font: 400 1.5rem/1 var(--show); box-shadow: 0 .25rem 0 var(--red-deep); }
@@ -362,10 +366,10 @@ body:not([data-stage=lobby]) #lobbyPage, [data-stage=lobby] .back { display: non
 .letter::after { content: ""; position: absolute; inset: auto 0 0; height: 6rem; background: url("stage/pocket.svg") center / 100% 100% no-repeat; }
 
 /* ---------- Mural: os cartões do apresentador ---------- */
-.compose { display: grid; gap: 1rem; justify-items: center; max-width: 34rem; margin: 2rem auto 3.5rem; padding: 1.25rem; }
+.compose { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; justify-items: center; max-width: 34rem; margin: 2rem auto 3.5rem; padding: 1.25rem; }
 .compose textarea { min-height: 7rem; border: 0; border-radius: .75rem; background: var(--text); color: var(--ink); font: 400 1.5rem/1.25 var(--show); text-align: center; }
 .compose ::placeholder { color: #80607a; }
-.switch { display: flex; gap: .5rem; }
+.switch { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
 .switch input { position: absolute; opacity: 0; }
 .switch span { display: block; min-height: 2.75rem; padding: .55rem 1.1rem; border: 1.5px solid #9a70c6; border-radius: .75rem; font-weight: 700; cursor: pointer; }
 .switch input:checked + span { background: var(--gold-light); border-color: var(--gold-light); color: var(--ink); }
