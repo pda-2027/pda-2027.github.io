@@ -1,4 +1,4 @@
-import { button, el } from "../shared/dom.js";
+import { button, el, toast } from "../shared/dom.js";
 
 const RESULT_TEXT = {
   done: "Missão cumprida! Se já tens equipa, ela ganhou um ponto.",
@@ -48,12 +48,28 @@ function formatHour(time) {
   return new Date(time).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
 }
 
+/** The list is drawn again whenever something changes, so it keeps the name already chosen. */
+function drawNames(players) {
+  const chosen = document.querySelector("#releasePlayer")?.value ?? "";
+  const options = [{ id: "", name: "Escolhe um nome" }, ...players];
+  const select = el("select", { id: "releasePlayer" },
+    ...options.map(({ id, name }) => el("option", { value: id, textContent: name })));
+  select.value = players.some(({ id }) => id === chosen) ? chosen : "";
+  return select;
+}
+
+function releaseName(players, chosen, send) {
+  const player = players.find(({ id }) => id === chosen);
+  if (!player) return toast("Escolhe primeiro um nome.");
+  const isSent = send({ type: "release", player: player.id });
+  if (isSent) toast(`${player.name} já pode jogar noutro telemóvel.`);
+}
+
 function drawHostControls(party, state, send) {
   const label = state.missionsOn ? "Desligar missões" : "Ligar missões";
   const toggle = () => send({ type: "missions", on: !state.missionsOn });
-  const select = el("select", { id: "releasePlayer" },
-    ...party.players.map(({ id, name }) => el("option", { value: id, textContent: name })));
-  const release = () => send({ type: "release", player: select.value });
+  const select = drawNames(party.players);
+  const release = () => releaseName(party.players, select.value, send);
   return el("div", { className: "narrator" },
     button("missionsToggle", label, toggle, state.missionsOn ? "btn btn--line" : "btn"),
     el("p", { textContent: "Se alguém trocou de telemóvel, liberta o nome para poder jogar no novo." }),

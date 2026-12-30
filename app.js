@@ -150,20 +150,23 @@
   // O convite pode levar o código no link: …/#c=CODIGO
   var invite = /[#&]c=([^&]+)/.exec(location.hash);
   if (invite) {
-    try { code = decodeURIComponent(invite[1]); } catch (_) {}
+    try { code = decodeURIComponent(invite[1]); store.set("code", code); } catch (_) {}
     history.replaceState(null, "", location.pathname + location.search);
   }
 
   function me() { return data.players.find(function (p) { return p.id === meId; }); }
   function nameOf(id) { var p = data.players.find(function (x) { return x.id === id; }); return p ? p.name : "Alguém"; }
 
-  var loadSeq = 0;
+  var loadSeq = 0, loadsInFlight = 0, newestLoad;
+  // Um pedido ultrapassado por outro espera pelo mais recente, para quem o fez encontrar os dados já atualizados.
   function load() {
     var seq = ++loadSeq;
-    return call("pda_state", { p_code: code, p_host: hostCode }).then(function (s) {
-      if (seq !== loadSeq) return;
+    loadsInFlight++;
+    newestLoad = call("pda_state", { p_code: code, p_host: hostCode }).finally(function () { loadsInFlight--; }).then(function (s) {
+      if (seq !== loadSeq) return newestLoad;
       var json = JSON.stringify(s);
       if (json === lastJson) return;
+      if (!lastJson) $("#joinError").hidden = true;
       var before = lastJson ? mafia().round : -1;
       lastJson = json; data = s;
       store.set("code", code);
@@ -171,14 +174,16 @@
       render();
       if (before >= 0 && mafia().round !== before && mafia().players.indexOf(meId) >= 0) callToMafia();
     });
+    return newestLoad;
   }
   function callToMafia() {
     document.dispatchEvent(new CustomEvent("pda:game", { detail: "mafia" }));
     if (document.body.dataset.tab === "jogos") return;
     toast(mafia().narrator === meId ? "És o narrador da Máfia. Vê em Jogos." : "Já tens papel na Máfia. Vê em Jogos.");
   }
+  // Se ficou guardado mas a página não atualizou, está feito: a próxima atualização mostra-o.
   function act(fn, args, done) {
-    return call(fn, args).then(load).then(function () { if (done) toast(done); }).catch(function (e) {
+    return call(fn, args).then(function () { return load().catch(function () {}); }).then(function () { if (done) toast(done); }).catch(function (e) {
       toast(message(e));
       if (String(e.message).indexOf("pessoa_desconhecida") >= 0) leave();
       throw e;
@@ -187,9 +192,11 @@
 
   /* ---------- Entrada ---------- */
   function showGate() {
+    $("#loading").hidden = true;
     $("#app").hidden = true; $("#gate").hidden = false;
     document.body.classList.add("at-gate");
     $("#codeField").hidden = Boolean(lastJson);
+    if (!$("#code").value) $("#code").value = code;
     var list = $("#knownList"); list.replaceChildren();
     data.players.forEach(function (p) {
       list.append(el("button", { type: "button", className: "chip", textContent: p.name, onclick: function () { enter(p.id); } }));
@@ -277,6 +284,7 @@
     box.replaceChildren(wrap.children.length ? wrap : el("p", { className: "empty", textContent: "A morada e o programa aparecem aqui assim que o admin os puser." }));
   }
 
+  var shownTeams = 0;
   function renderTeams() {
     var n = data.players.length, mine = me(), box = $("#teams");
     $("#teamsTitle").textContent = data.teams && mine && mine.team ? "A tua equipa: " + TEAM_NAMES[mine.team - 1] : "Equipas";
@@ -298,6 +306,7 @@
       }
       box.replaceChildren(grid);
     }
+    if (data.teams && data.teams !== shownTeams) $("#teamCount").value = shownTeams = data.teams;
     $("#drawBtn").textContent = data.teams ? "Sortear de novo" : "Sortear";
   }
 
@@ -322,7 +331,7 @@
   });
 
   /* ---------- Máfia ---------- */
-  var device = store.get("device") || crypto.randomUUID();
+  var device = store.get("device") || (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random());
   store.set("device", device);
   var roleOpen = false, myRole = null, roleTimer;
   var castOpen = false, cast = null, skipped = {}, mafiaCount = 0;
@@ -395,10 +404,12 @@
       } }) : null,
       el("p", { textContent: "Toca em quem fica de fora. " + (n === 1 ? "Entra 1 pessoa" : "Entram " + n + " pessoas") + " no sorteio, e uma delas sai como narrador." }), chips,
       el("div", { className: "deal" }, el("label", { htmlFor: "mafiaCount", textContent: "Mafiosos" }), select,
-        el("button", { type: "button", className: "btn" + (m.players.length ? " btn--line" : ""), id: "dealBtn", textContent: m.players.length ? "Nova ronda" : "Distribuir papéis", onclick: function () {
+        el("button", { type: "button", className: "btn" + (m.players.length ? " btn--line" : ""), id: "dealBtn", textContent: m.players.length ? "Nova ronda" : "Distribuir papéis", onclick: function (e) {
           if (n < 2 * count + 3) return toast(ERRORS.poucos_jogadores);
           if (m.players.length && !confirm("Começar nova ronda? Os papéis atuais desaparecem.")) return;
-          act("pda_mafia_deal", { p_host: hostCode, p_players: playing.map(function (p) { return p.id; }), p_mafia: count }).catch(function () {});
+          e.target.disabled = true;
+          act("pda_mafia_deal", { p_host: hostCode, p_players: playing.map(function (p) { return p.id; }), p_mafia: count })
+            .catch(function () { e.target.disabled = false; });
         } })));
   }
 
@@ -442,7 +453,7 @@
     document.body.classList.toggle("is-host", Boolean(data.host));
     $("#hostBtn").textContent = data.host ? "Sair de admin" : "Sou admin";
     if (!me()) return showGate();
-    $("#gate").hidden = true; $("#app").hidden = false;
+    $("#loading").hidden = true; $("#gate").hidden = true; $("#app").hidden = false;
     document.body.classList.remove("at-gate");
     $("#me").textContent = me().name;
     renderInfo(); renderTeams(); renderEntries(); renderMafia();
@@ -483,14 +494,18 @@
     load().then(function () {
       if (!data.host) { hostCode = ""; throw new Error("anfitriao_invalido"); }
       store.set("host", hostCode); $("#hostDialog").close();
-    }).catch(function (x) { err.textContent = message(x); err.hidden = false; });
+    }).catch(function (x) { hostCode = ""; err.textContent = message(x); err.hidden = false; });
   });
   $("#draw").addEventListener("submit", function (e) {
     e.preventDefault();
     var n = Number($("#teamCount").value);
     if (data.players.length < n) return toast("Há menos pessoas do que equipas.");
-    if (data.teams && !confirm("Sortear de novo? As equipas atuais desaparecem.")) return;
-    act("pda_draw", { p_host: hostCode, p_teams: n }, "Equipas sorteadas!").then(function () { burst(120); }).catch(function () {});
+    if (data.teams && !confirm("Sortear de novo? As equipas atuais desaparecem e os pontos voltam a zero.")) return;
+    var btn = $("#drawBtn"); btn.disabled = true;
+    act("pda_draw", { p_host: hostCode, p_teams: n }, "Equipas sorteadas!").then(function () {
+      document.dispatchEvent(new CustomEvent("pda:drawn")); // os pontos vivem nos jogos ao vivo
+      burst(120);
+    }).catch(function () {}).finally(function () { btn.disabled = false; });
   });
   $("#editInfo").addEventListener("click", function () {
     var f = $("#infoForm").elements;
@@ -568,7 +583,7 @@
   } else showGate();
 
   function refresh() {
-    if (!code || !lastJson || document.visibilityState !== "visible") return;
+    if (!code || loadsInFlight || document.visibilityState !== "visible") return;
     load().then(function () { if (castOpen && mafia().narrator === meId) return loadCast(); }).catch(function () {});
   }
   setInterval(refresh, 7000);

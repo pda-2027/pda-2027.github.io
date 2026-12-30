@@ -29,5 +29,7 @@ export class MissionView {
 
 function visibleTime({ status, until }) {
   const untilNextHour = until - Date.now();
+  const isClockFast = untilNextHour <= 0;
+  if (isClockFast) return VISIBLE_MS;
   return status === "active" ? Math.min(VISIBLE_MS, untilNextHour) : untilNextHour;
 }

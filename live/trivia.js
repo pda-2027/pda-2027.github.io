@@ -5,6 +5,9 @@ const WAITING_TEXT = {
   finished: "Fim da trivia! Os pontos estão em Equipas.",
 };
 
+// The next button lands where the last one was, so a double tap would press it too.
+const DOUBLE_TAP_MS = 500;
+
 export function drawTrivia({ party, state, send }) {
   const { trivia, host } = state;
   const isAsking = trivia.question !== null;
@@ -52,7 +55,11 @@ function findObstacle(party, trivia) {
 }
 
 function drawHostControls(trivia, send) {
-  const step = (name) => () => send({ type: "trivia", step: name, position: trivia.position });
+  const drawnAt = performance.now();
+  const step = (name) => () => {
+    const isDoubleTap = performance.now() - drawnAt < DOUBLE_TAP_MS;
+    if (!isDoubleTap) send({ type: "trivia", step: name, position: trivia.position });
+  };
   const stop = () => confirm("Terminar a trivia? Os pontos ficam.") && step("stop")();
   const isAsking = trivia.question !== null;
   return el("div", { className: "narrator" },

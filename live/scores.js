@@ -1,21 +1,20 @@
 import { button, el } from "../shared/dom.js";
 
-/** Puts the points inside each team's panel and lights up whoever is winning. */
+/** Puts the points inside each team's panel and lights up every team in the lead. */
 export function drawPoints({ party, state, send }) {
-  const winner = findWinner(state.scores);
+  const leaders = findLeaders(state.scores);
   document.querySelectorAll(".team").forEach((panel, index) => {
-    const isLit = winner === null ? panel.classList.contains("is-mine") : index === winner;
-    panel.classList.toggle("is-lit", isLit);
+    panel.classList.toggle("is-lit", leaders.includes(index));
     const team = { number: index + 1, name: party.teamNames[index], points: state.scores[index] ?? 0 };
     panel.querySelector(".points").replaceChildren(...drawTeam(team, state.host, send));
   });
 }
 
-/** On a draw nobody is winning, and each person sees their own team lit. */
-function findWinner(scores) {
+/** The positions of the teams in front: several on a draw, none while everyone is level at the start. */
+export function findLeaders(scores) {
   const best = Math.max(...scores);
-  const isDraw = scores.filter((points) => points === best).length !== 1;
-  return isDraw ? null : scores.indexOf(best);
+  const isUntouched = scores.every((points) => points === 0);
+  return isUntouched ? [] : scores.flatMap((points, index) => (points === best ? [index] : []));
 }
 
 /** Without a connection the points are unknown, so the panels go back to how the app draws them. */

@@ -9,6 +9,7 @@ if (url) startLive(url);
 function startLive(url) {
   const session = new Session(url, new Screen());
   document.addEventListener("pda:state", ({ detail }) => session.meetParty(detail));
+  document.addEventListener("pda:drawn", () => session.restartForNewTeams());
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") session.wake();
   });
