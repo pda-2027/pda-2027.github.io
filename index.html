@@ -19,20 +19,38 @@
 
   <!-- Entrada: a primeira coisa que toda a gente vê -->
   <main class="gate" id="gate" hidden>
-    <div class="sign" aria-hidden="true"><span>202</span><span class="flip"><i class="old">6</i><i class="new">7</i></span></div>
+    <div class="curtain" aria-hidden="true"></div>
+    <!-- O 7 já lá está, pendurado atrás do 6, à espera da meia-noite. -->
+    <svg class="marquee" viewBox="0 0 484 200" aria-hidden="true">
+      <defs>
+        <path id="d2" d="M20 48C20 8 82 8 82 48C82 78 26 92 20 122H84"/>
+        <path id="d0" pathLength="252" d="M50 18C86 18 86 122 50 122C14 122 14 18 50 18Z"/>
+        <path id="d6" d="M74 18C40 28 18 58 18 90A32 32 0 1 0 82 90A32 32 0 0 0 39 60"/>
+        <path id="d7" d="M16 20H86C72 52 52 84 46 124"/>
+      </defs>
+      <path class="ropes" d="M38 -60V62M82 -60V62M146 -60V62M166 -60V62M246 -60V62M290 -60V62M382 -60V62M408 -60V60M462 -60V66"/>
+      <g class="digit one" transform="translate(12 52)"><use href="#d2" class="depth"/><use href="#d2" class="edge"/><use href="#d2" class="face"/><use href="#d2" class="lights"/><use href="#d2" class="glint"/></g>
+      <g class="digit two" transform="translate(116 52)"><use href="#d0" class="depth"/><use href="#d0" class="edge"/><use href="#d0" class="face"/><use href="#d0" class="lights"/><use href="#d0" class="glint"/></g>
+      <g class="digit three" transform="translate(220 52)"><use href="#d2" class="depth"/><use href="#d2" class="edge"/><use href="#d2" class="face"/><use href="#d2" class="lights"/><use href="#d2" class="glint"/></g>
+      <g class="digit waiting" transform="translate(384 46) rotate(10)"><use href="#d7" class="depth"/><use href="#d7" class="edge"/><use href="#d7" class="face"/><use href="#d7" class="lights"/><use href="#d7" class="glint"/></g>
+      <g class="digit old" transform="translate(322 52)"><use href="#d6" class="depth"/><use href="#d6" class="edge"/><use href="#d6" class="face"/><use href="#d6" class="lights"/><use href="#d6" class="glint"/></g>
+      <g class="digit new" transform="translate(322 52)"><use href="#d7" class="depth"/><use href="#d7" class="edge"/><use href="#d7" class="face"/><use href="#d7" class="lights"/><use href="#d7" class="glint"/></g>
+    </svg>
     <h1>Quem vem à passagem de ano?</h1>
     <p class="lead">Regista-te para entrares no sorteio das equipas.</p>
-    <form id="join" novalidate>
-      <div class="field" id="codeField">
-        <label for="code">Código da festa</label>
-        <input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40">
+    <form class="ticket" id="join" novalidate>
+      <div class="ticket-body">
+        <div class="field" id="codeField">
+          <label for="code">Código da festa</label>
+          <input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40">
+        </div>
+        <div class="field">
+          <label for="name">O teu nome</label>
+          <input id="name" autocomplete="given-name" maxlength="30" placeholder="Como os teus amigos te chamam">
+        </div>
+        <p class="error" id="joinError" role="alert" hidden></p>
       </div>
-      <div class="field">
-        <label for="name">O teu nome</label>
-        <input id="name" autocomplete="given-name" maxlength="30" placeholder="Como os teus amigos te chamam">
-      </div>
-      <p class="error" id="joinError" role="alert" hidden></p>
-      <button class="btn" type="submit">Entrar na festa</button>
+      <div class="ticket-stub"><button class="btn" type="submit">Entrar na festa</button></div>
     </form>
     <div id="known" hidden>
       <h2>Já te registaste? Toca no teu nome</h2>

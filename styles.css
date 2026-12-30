@@ -79,13 +79,69 @@ body::after {
 .is-2027 .flip .new { color: var(--gold-light); }
 .sign--small { font-size: 1.75rem; }
 
-/* ---------- Entrada ---------- */
-.gate { max-width: 30rem; margin: 0 auto; padding: 8.5rem var(--gutter) 4rem; }
-.gate .sign { text-align: center; }
-.gate h1 { margin-top: 1.5rem; }
-.gate form { margin-top: 2rem; }
-.gate .btn[type=submit] { width: 100%; }
-#known { margin-top: 3rem; }
+/* ---------- Entrada: a cortina abre, o letreiro acende e o bilhete espera por um nome ---------- */
+.gate { position: relative; max-width: 30rem; margin: 0 auto; padding: 5.5rem var(--gutter) 3.5rem; text-align: center; }
+.at-gate::after { z-index: 1; pointer-events: none; } /* as cordas saem de trás da cortina */
+.gate::before { /* dois projetores cruzados atrás do letreiro */
+  content: ""; position: absolute; z-index: -1; inset: 0 auto auto 50%; width: min(100vw, 52rem); height: 36rem; translate: -50%; pointer-events: none;
+  background:
+    conic-gradient(from 137deg at 0 0, #0000, #ffe7ad3d 6deg 13deg, #0000 19deg),
+    conic-gradient(from 204deg at 100% 0, #0000, #ffe7ad3d 6deg 13deg, #0000 19deg);
+  mask: linear-gradient(#000 30%, #0000);
+}
+.gate h1 { margin-top: 1.25rem; }
+.gate .lead { margin-inline: auto; text-wrap: balance; }
+
+.curtain { --open: 0; position: fixed; z-index: 6; inset: 0; overflow: hidden; pointer-events: none; }
+.curtain::before, .curtain::after {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 50.5%; transform: scaleX(var(--open)); transform-origin: 0 0;
+  background: linear-gradient(90deg, #0000 88%, #12042d80), repeating-linear-gradient(90deg, #3d1269 0, #7a35b5 5%, #4a1780 9%, #2a0b4d 12.5%); border-right: 4px solid var(--gold);
+}
+.curtain::after {
+  inset: 0 0 0 auto; transform-origin: 100% 0; border-right: 0; border-left: 4px solid var(--gold);
+  background: linear-gradient(270deg, #0000 88%, #12042d80), repeating-linear-gradient(270deg, #3d1269 0, #7a35b5 5%, #4a1780 9%, #2a0b4d 12.5%);
+}
+
+/* Letras de feira: chapa vermelha, rebordo dourado e uma fila de lâmpadas */
+.marquee { display: block; width: calc(100% + 1.5rem); margin-inline: -.75rem; overflow: visible; }
+.marquee path, .marquee use { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ropes { stroke: #c98f3a; stroke-width: 2.5; }
+.depth { stroke: #6b2a10; stroke-width: 34; translate: 0 5px; }
+.edge { stroke: var(--gold); stroke-width: 34; }
+.face { stroke: var(--red-deep); stroke-width: 26; }
+.marquee .lights { stroke: var(--gold-light); stroke-width: 9; stroke-dasharray: 0 14; filter: drop-shadow(0 0 3px #ffb02e); }
+.glint { stroke: #fff; stroke-width: 9; stroke-dasharray: 0 28; }
+.waiting .depth, .is-2027 .old .depth { stroke: #150524; }
+.waiting .edge, .is-2027 .old .edge { stroke: #80609c; }
+.waiting .face, .is-2027 .old .face { stroke: #2b1044; }
+.waiting .lights, .is-2027 .old .lights { stroke: #6f5290; filter: none; }
+.waiting .glint, .is-2027 .old .glint, .digit.new, .is-2027 .waiting { display: none; }
+.is-2027 .digit.new { display: inline; }
+.is-2027 .digit.old { transform: translate(384px, 46px) rotate(10deg); } /* à meia-noite o 6 e o 7 trocam de lugar */
+
+/* Bilhete com picotado: em cima escreve-se, em baixo entra-se */
+.ticket { margin-top: 1.75rem; color: var(--ink); text-align: left; filter: drop-shadow(0 1rem 1.25rem #10031f80); }
+.ticket-body, .ticket-stub { --notch: .75rem; background: var(--text); mask-composite: intersect; }
+.ticket-body {
+  padding: 1.5rem 1.5rem .75rem; border-radius: 1rem 1rem 0 0;
+  mask-image: radial-gradient(circle at 0 100%, #0000 var(--notch), #000 calc(var(--notch) + .5px)), radial-gradient(circle at 100% 100%, #0000 var(--notch), #000 calc(var(--notch) + .5px));
+}
+.ticket-stub {
+  padding: 1.25rem 1.5rem 1.5rem; border-radius: 0 0 1rem 1rem;
+  background: linear-gradient(90deg, #b98a4a 50%, #0000 0) 0 0 / .75rem 2px repeat-x, var(--text); margin-top: -1px;
+  mask-image: radial-gradient(circle at 0 1px, #0000 var(--notch), #000 calc(var(--notch) + .5px)), radial-gradient(circle at 100% 1px, #0000 var(--notch), #000 calc(var(--notch) + .5px));
+}
+.ticket label { font: 400 1.25rem/1.2 var(--show); }
+.ticket input:not([type=radio]) { min-height: 3.25rem; border-color: #8a6a55; background: #fffdf6; color: var(--ink); font-weight: 700; font-size: 1.125rem; }
+.ticket ::placeholder { color: #7d6456; font-weight: 500; font-size: 1rem; letter-spacing: -.01em; }
+@media (max-width: 22rem) { .ticket ::placeholder { font-size: .875rem; } }
+.ticket input:focus { border-color: var(--red); outline-color: var(--red); }
+.ticket .error { color: #a80f1f; }
+.ticket .btn { width: 100%; min-height: 3.5rem; border-color: var(--red); background: var(--red); color: #fff; font: 400 1.5rem/1 var(--show); box-shadow: 0 .25rem 0 var(--red-deep); }
+.ticket .btn:active { translate: 0 .125rem; box-shadow: 0 .125rem 0 var(--red-deep); }
+#known { margin-top: 2.75rem; }
+#known h2 { text-wrap: balance; }
+#known .chips { justify-content: center; }
 
 /* ---------- Campos e botões ---------- */
 .field { margin-bottom: 1.25rem; }
@@ -331,6 +387,7 @@ dialog .field:first-of-type { margin-top: 1.25rem; }
 
 /* ---------- Ecrãs grandes, rato e movimento ---------- */
 @media (min-width: 48rem) {
+  .curtain { --open: .2; }
   body::after { background-size: 25% 100%; }
   .app { padding-bottom: 3rem; }
   .top { height: 4rem; margin-bottom: 3.75rem; }
@@ -347,6 +404,19 @@ dialog .field:first-of-type { margin-top: 1.25rem; }
   .tile:hover b, .back:hover { color: var(--gold-light); }
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* A cortina abre, os algarismos acendem um a um e o 7 tenta, mas ainda não é a hora dele. */
+  .curtain::before, .curtain::after { animation: part 1.1s 250ms cubic-bezier(.7, 0, .2, 1) backwards; }
+  @keyframes part { from { transform: scaleX(1); } }
+  .marquee { transform-origin: 50% 0; animation: hang 1.6s 300ms var(--ease-out) backwards; }
+  .digit:not(.waiting) .lights { animation: switch-on 420ms calc(var(--turn) * 180ms + 900ms) steps(1) backwards; }
+  .one { --turn: 0; } .two { --turn: 1; } .three { --turn: 2; } .old, .new { --turn: 3; }
+  .digit:not(.waiting) .glint { animation: switch-on 420ms calc(var(--turn) * 180ms + 900ms) steps(1) backwards, chase 1.1s 2.2s steps(2, jump-none) infinite alternate; }
+  .waiting .lights { animation: not-yet 9s 2.4s infinite; }
+  .marquee:active .waiting .lights { animation: not-yet-now 500ms; }
+  @keyframes hang { from { translate: 0 -9rem; rotate: -3deg; } 55% { rotate: 1.2deg; } }
+  @keyframes switch-on { 0% { opacity: 0; } 30% { opacity: 1; } 45% { opacity: .1; } 65% { opacity: 1; } }
+  @keyframes not-yet { 0%, 3%, 5%, 9%, 100% { stroke: #6f5290; } 1.5%, 4%, 6% { stroke: var(--gold-light); } }
+  @keyframes not-yet-now { 0%, 40%, 100% { stroke: #6f5290; } 15%, 60% { stroke: var(--gold-light); } }
   .buzzer::before { animation: chase 900ms steps(2, jump-none) infinite alternate; }
   @keyframes chase { from { opacity: 1; } to { opacity: .55; } }
 }
