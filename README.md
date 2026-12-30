@@ -19,7 +19,7 @@ For that, the Source option in Settings → Pages must be "GitHub Actions".
 | --- | --- |
 | `src/party` | The party: people, teams, database |
 | `src/live` | Live games: connection, trivia, De Que Lado Estás?, missions |
-| `src/games` | Mafia |
+| `src/games` | Words and Mafia |
 | `src/pages` | The entrance and the four tabs |
 | `src/sky` | The lights that spell names |
 | `src/ui` | Shared pieces |

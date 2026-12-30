@@ -266,11 +266,14 @@ body:not([data-stage=lobby]) #lobbyPage, [data-stage=lobby] .back { display: non
 .tile--trivia { grid-column: 1 / -1; min-height: 14rem; border: 1rem solid var(--red-deep); border-radius: 1.75rem; }
 .tile--trivia .tile-art { height: 8rem; background-image: url("stage/buzzer.svg"); }
 .tile--trivia b { min-height: 0; font-size: 1.875rem; color: var(--gold); }
+.tile--words { --spot: #b1562a; }
+.tile--words .tile-art { background-image: url("stage/stopwatch.svg"); }
 .tile--sides { --spot: #a52e76; --panel: #3a0b38; }
 .tile--sides .tile-art { background-image: url("stage/sides.svg"); }
 .tile--mafia { --spot: #4a4390; --panel: #0d0b1c; }
 .tile--mafia .tile-art { background-image: url("stage/badge.svg"); }
-.tile--missions { grid-column: 1 / -1; --spot: #3f55b8; --panel: #12164a; }
+.tile--mafia:has(+ [hidden]) { grid-column: 1 / -1; }
+.tile--missions { --spot: #3f55b8; --panel: #12164a; }
 .tile--missions .tile-art { background-image: url("stage/envelope.svg"); }
 
 /* ---------- Games: one at a time on stage ---------- */
@@ -279,6 +282,10 @@ body:not([data-stage=lobby]) #lobbyPage, [data-stage=lobby] .back { display: non
 .game { display: grid; justify-items: center; min-width: 0; }
 .game > * { min-width: 0; max-width: 100%; }
 .game > p { color: var(--soft); margin: .875rem 0 1.75rem; max-width: 30rem; text-wrap: balance; }
+#game-words form { width: 100%; max-width: 26rem; margin-top: 2.75rem; }
+#game-words form label { display: block; font-size: 1.125rem; font-weight: 700; margin-bottom: .75rem; }
+.ask { display: flex; gap: .5rem; }
+.ask input { min-width: 0; flex: 1; }
 .ideas { list-style: none; width: 100%; max-width: 26rem; margin: 1rem 0 0; padding: 0; text-align: left; }
 .ideas li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .625rem 0; overflow-wrap: anywhere; }
 .ideas small { color: var(--soft); font-size: .9375rem; display: block; }
@@ -317,10 +324,23 @@ body:not([data-stage=lobby]) #lobbyPage, [data-stage=lobby] .back { display: non
 .buzzer.is-off::before { animation: none; opacity: .35; }
 
 /* It is always the same stage: each game changes the light and the piece in the centre. */
+[data-tab=games][data-stage=words] { --spot: #b1562ab3; }
 [data-tab=games][data-stage=mafia] { --spot: #38327a; --velvet: #17123a; --velvet-deep: #08070f; --panel: #1b1738; --line: #565080; --soft: #c3bfe0; }
 [data-tab=games][data-stage=mafia]::after { filter: brightness(.5); }
 [data-tab=games][data-stage=sides] { --spot: #b8327fb3; --velvet: #5a1050; --velvet-deep: #260724; --panel: #3a0b38; --soft: #f3cbe4; }
 [data-tab=games][data-stage=missions] { --spot: #4a63d0b3; --velvet: #1c2168; --velvet-deep: #0b0c2e; --panel: #12164a; --soft: #cdd3f7; }
+
+/* Words: the clock is this game's buzzer */
+.clock { position: relative; width: 100%; }
+.clock::before { /* rays of light coming out of the clock */
+  content: ""; position: absolute; z-index: -1; inset: 50% auto auto 50%; width: min(100vw, 56rem); height: 56rem; translate: -50% -50%; pointer-events: none;
+  background: repeating-conic-gradient(#ffc94a3d 0 7.5deg, #0000 0 15deg); mask: radial-gradient(28rem, #000 35%, #0000);
+}
+.timer { display: grid; justify-items: center; align-content: center; color: var(--ink); background: conic-gradient(var(--gold) calc(var(--left) * 1turn), var(--text) 0); background-clip: padding-box; background-color: var(--red-deep); }
+.timer-number { display: block; font-size: 7.5rem; line-height: .95; font-variant-numeric: tabular-nums; }
+.timer small { font: 700 1.0625rem/1.3 "Figtree", sans-serif; }
+.timer[data-phase=over] { background: var(--red); background-clip: padding-box; border-color: var(--red-deep); color: #fff; }
+.timer[data-phase=over] .timer-number { font-size: 4rem; line-height: 1.2; }
 
 /* Sides: two podiums. They stay where they are when the votes are revealed. */
 .steps { display: flex; justify-content: space-between; width: 100%; margin-bottom: 1rem; }

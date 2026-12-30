@@ -1,6 +1,8 @@
 import { For, type JSX } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { Mafia } from "../games/Mafia.tsx";
+import { Suggestions } from "../games/Suggestions.tsx";
+import { Timer } from "../games/Timer.tsx";
 import { useLive } from "../live/live.ts";
 import { Missions } from "../live/Missions.tsx";
 import { isPlaying } from "../live/sides-result.ts";
@@ -19,6 +21,8 @@ interface Game {
 const GAMES: readonly Game[] = [
   { id: "trivia", name: "Trivia: trends de 2026", color: "--lime", play: Trivia,
     text: "Memes, músicas, séries e tudo o que não saiu do feed este ano." },
+  { id: "words", name: "Palavras em 30 segundos", color: "--amber", play: Words,
+    text: "As categorias são vocês que escolhem. Só o admin vê as sugestões, para ninguém ir a pensar nelas." },
   { id: "sides", name: "De Que Lado Estás?", color: "--pink", play: Sides,
     text: "Vota em segredo antes que o tempo acabe. A minoria paga: um gole do que quiser ou um castigo à escolha da sala." },
   { id: "mafia", name: "Máfia", color: "--coral", play: Mafia,
@@ -61,4 +65,8 @@ export function GamesPage(): JSX.Element {
       </div>
     </>
   );
+}
+
+function Words(): JSX.Element {
+  return <><Timer /><Suggestions /></>;
 }

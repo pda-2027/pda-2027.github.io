@@ -10,9 +10,9 @@ export const TABS = [
 ] as const;
 
 export type Tab = (typeof TABS)[number]["id"];
-export type GameId = "trivia" | "sides" | "mafia" | "missions";
+export type GameId = "trivia" | "words" | "sides" | "mafia" | "missions";
 
-const GAME_IDS: readonly GameId[] = ["trivia", "sides", "mafia", "missions"];
+const GAME_IDS: readonly GameId[] = ["trivia", "words", "sides", "mafia", "missions"];
 const PREFIX = "#play-";
 const [saved, setSaved] = createSaved("tab");
 const [openGame, setOpenGame] = createSignal<GameId | undefined>(readGame());
