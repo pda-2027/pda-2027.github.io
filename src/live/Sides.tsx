@@ -63,7 +63,7 @@ function Round(props: SidesProps): JSX.Element {
     <div class="role">
       <small>{`Pergunta ${props.sides.round + 1} de ${props.sides.total}`}</small>
       <p class="question">{props.sides.question}</p>
-      <div class="duel">
+      <div class="duel" style={{ "--longest-word": String(measureLongestWord(props.sides)) }}>
         <SideButton side="left" sides={props.sides} />
         <SideButton side="right" sides={props.sides} />
       </div>
@@ -74,6 +74,11 @@ function Round(props: SidesProps): JSX.Element {
       </div>
     </div>
   );
+}
+
+/** Both sides shrink together until the longest word fits on one line. */
+function measureLongestWord({ left, right }: SidesState): number {
+  return Math.max(...`${left} ${right}`.split(/\s+/).map((word) => word.length));
 }
 
 function SideButton(props: SidesProps & { readonly side: Side }): JSX.Element {
