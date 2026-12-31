@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/solid-query";
 import { createEffect, createSignal, For, Match, on, onCleanup, Show, Switch, untrack, type Accessor, type JSX } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { config } from "./config.ts";
-import { createLive, LiveContext, type Live } from "./live/live.ts";
+import { createLive, LiveContext, useLive, type Live } from "./live/live.ts";
 import { Entrance } from "./pages/Entrance.tsx";
 import { GamesPage } from "./pages/GamesPage.tsx";
 import { HostDialog } from "./pages/HostDialog.tsx";
@@ -40,7 +40,7 @@ function PartyApp(props: Required<AppProps>): JSX.Element {
   callPlayersToMafia(party);
   celebrateMidnight(secondsLeft);
   holdDuringGames(live, createMidnightBreak(secondsLeft));
-  dressThePage(party, secondsLeft);
+  dressThePage(party, live, secondsLeft);
   return (
     <ApiContext.Provider value={api}>
       <PartyContext.Provider value={party}>
@@ -61,6 +61,7 @@ function PartyApp(props: Required<AppProps>): JSX.Element {
 }
 
 function Pages(props: { readonly secondsLeft: Accessor<number> }): JSX.Element {
+  const live = useLive();
   const pages: Readonly<Record<Tab, () => JSX.Element>> = {
     party: () => <PartyPage secondsLeft={props.secondsLeft} />,
     teams: TeamsPage,
@@ -71,7 +72,7 @@ function Pages(props: { readonly secondsLeft: Accessor<number> }): JSX.Element {
   return (
     <div class="app" id="app">
       <Header />
-      <Show when={!heldGame()}><TabBar /></Show>
+      <Show when={!isPlaying(live)}><TabBar /></Show>
       <main>
         <For each={TABS}>
           {({ id }) => <section id={`${id}Page`} role="tabpanel" aria-labelledby={`t-${id}`} hidden={currentTab() !== id}><Dynamic component={pages[id]} /></section>}
@@ -169,12 +170,20 @@ function celebrateMidnight(secondsLeft: Accessor<number>): void {
   }));
 }
 
+/** The running game gets the whole screen. The host leaves it through the list of games. */
+function isPlaying(live: Live): boolean {
+  if (heldGame()) return true;
+  const stage = live.state()?.stage;
+  return Boolean(stage) && currentTab() === "games" && openGame() === stage;
+}
+
 /** What the stylesheet needs to know about the whole page. */
-function dressThePage(party: Party, secondsLeft: Accessor<number>): void {
+function dressThePage(party: Party, live: Live, secondsLeft: Accessor<number>): void {
   createEffect(() => {
     document.body.classList.toggle("is-host", party.isHost());
     document.body.classList.toggle("at-gate", !party.me() && !party.isOpening());
     document.body.classList.toggle("is-held", heldGame() !== null);
+    document.body.classList.toggle("is-playing", isPlaying(live));
     document.body.classList.toggle("is-2027", secondsLeft() === 0);
     document.body.dataset.tab = currentTab();
     document.body.dataset.stage = openGame() ?? "lobby";

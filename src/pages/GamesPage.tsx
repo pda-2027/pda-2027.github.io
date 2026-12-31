@@ -1,4 +1,4 @@
-import { For, type JSX } from "solid-js";
+import { For, Show, type JSX } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { Mafia } from "../games/Mafia.tsx";
 import { Suggestions } from "../games/Suggestions.tsx";
@@ -42,6 +42,7 @@ export function GamesPage(): JSX.Element {
       <div id="lobbyPage">
         <h1>Jogos da noite</h1>
         <p class="lead">Escolhe um jogo para o pores em palco.</p>
+        <Show when={!openGame()}><ScoreStrip /></Show>
         <nav class="lobby" id="lobby" aria-label="Jogos">
           <For each={GAMES}>
             {(game) => <a class={`tile tile--${game.id}`} href={addressOf(game.id)} hidden={!isOnBoard(game)}><span class="tile-art" /><b>{game.name}</b></a>}
@@ -49,7 +50,7 @@ export function GamesPage(): JSX.Element {
         </nav>
       </div>
       <a class="back" href="#board">Todos os jogos</a>
-      <ScoreStrip />
+      <Show when={openGame()}><ScoreStrip /></Show>
       <div class="games" id="games">
         <For each={GAMES}>
           {(game) => (

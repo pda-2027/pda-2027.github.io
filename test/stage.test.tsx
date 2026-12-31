@@ -34,11 +34,14 @@ describe("the game the host puts on every phone", () => {
     expect(openGames()).toEqual(["game-sides"]);
   });
 
-  test("takes the host too, who can still walk around", async () => {
+  test("takes the host too, who leaves through the list of games", async () => {
     await openApp(createWorld(), { host: true, tab: "wall" });
     const socket = connect(liveState({ host: true }));
     socket.say(liveState({ host: true, stage: "sides" }));
     expect(document.body.dataset).toMatchObject({ tab: "games", stage: "sides" });
+    expect(find(".tabs")).toBeNull();
+    location.hash = "#board";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
     click("#t-teams");
     socket.say(liveState({ host: true, stage: "sides", scores: [1, 0, 0] }));
     expect(document.body.dataset.tab).toBe("teams");
@@ -81,6 +84,15 @@ describe("the points", () => {
     socket.say(liveState({ stage: "sides", scores: [3, 2, 0] }));
     expect(points()).toEqual(["3", "2", "0"]);
     expect(get("#strip .is-leading").textContent).toContain("Doze Passas");
+  });
+
+  test("are on the board too, once, and four teams go two by two", async () => {
+    await openApp(createWorld());
+    for (const [teams, columns] of [[2, "2"], [3, "3"], [4, "2"], [5, "3"], [6, "3"]] as const) {
+      connect(liveState({ scores: Array.from({ length: teams }, () => 0) }));
+      expect(document.querySelectorAll("#strip")).toHaveLength(1);
+      expect(get("#lobbyPage #strip").style.getPropertyValue("--columns")).toBe(columns);
+    }
   });
 
   test("say who won at the end of trivia", async () => {
