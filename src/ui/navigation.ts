@@ -10,13 +10,18 @@ export const TABS = [
 ] as const;
 
 export type Tab = (typeof TABS)[number]["id"];
-export type GameId = "trivia" | "words" | "sides" | "mafia" | "missions";
+export type GameId = "trivia" | "words" | "sides" | "mafia" | "missions" | "winners";
 
-const GAME_IDS: readonly GameId[] = ["trivia", "words", "sides", "mafia", "missions"];
+const GAME_IDS: readonly GameId[] = ["trivia", "words", "sides", "mafia", "missions", "winners"];
 const PREFIX = "#play-";
+export const TV_ADDRESS = "#tv";
 const [saved, setSaved] = createSaved("tab");
 const [chosen, setChosen] = createSignal<GameId | undefined>(readGame());
+const [isTv, setIsTv] = createSignal(readTv());
 const [held, setHeld] = createSignal<GameId | null>(null);
+
+/** Whether this screen shows the party to the whole room, instead of being someone's phone. */
+export { isTv };
 
 /** The game this phone cannot leave, because the host put it on every phone. */
 export { held as heldGame, setHeld as holdOnGame };
@@ -53,6 +58,7 @@ export function callToGame(game: GameId, news: string): void {
 export function followAddress(): void {
   const follow = (): void => {
     setChosen(readGame());
+    setIsTv(readTv());
     if (currentTab() === "games") window.scrollTo(0, 0);
   };
   onMount(() => window.addEventListener("hashchange", follow));
@@ -61,4 +67,9 @@ export function followAddress(): void {
 
 function readGame(): GameId | undefined {
   return GAME_IDS.find((game) => location.hash === addressOf(game));
+}
+
+/** The link for a TV can bring the party's code along: #tv&c=CODE. */
+function readTv(): boolean {
+  return location.hash.split("&")[0] === TV_ADDRESS;
 }

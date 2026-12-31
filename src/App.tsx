@@ -13,8 +13,11 @@ import { ApiContext } from "./party/api-context.ts";
 import { createApi, isDemo, type PartyApi } from "./party/api.ts";
 import { createParty, PartyContext, useParty, type Party } from "./party/party.ts";
 import { createCountdown } from "./ui/countdown.ts";
+import { playSoundtrack } from "./sound/soundtrack.ts";
+import { createSound, SoundContext } from "./sound/sound.ts";
+import { TvScreen } from "./tv/TvScreen.tsx";
 import { burst, useFireworksCanvas } from "./ui/fireworks.ts";
-import { callToGame, currentTab, followAddress, goToTab, heldGame, holdOnGame, openGame, TABS, type Tab } from "./ui/navigation.ts";
+import { callToGame, currentTab, followAddress, goToTab, heldGame, holdOnGame, isTv, openGame, TABS, type Tab } from "./ui/navigation.ts";
 import { toastText } from "./ui/toast.ts";
 
 const LAST_SECONDS = 10;
@@ -39,22 +42,27 @@ function PartyApp(props: Required<AppProps>): JSX.Element {
   followAddress();
   callPlayersToMafia(party);
   celebrateMidnight(secondsLeft);
-  holdDuringGames(live, createMidnightBreak(secondsLeft));
+  celebrateWinners(live);
+  const isMidnight = createMidnightBreak(secondsLeft);
+  holdDuringGames(live, isMidnight);
+  const sound = createSound();
+  playSoundtrack(live, secondsLeft, sound);
   dressThePage(party, live, secondsLeft);
   return (
     <ApiContext.Provider value={api}>
       <PartyContext.Provider value={party}>
-        <LiveContext.Provider value={live}>
+        <LiveContext.Provider value={live}><SoundContext.Provider value={sound}>
           <Show when={isDemo}>
             <p class="demo" id="demo">Modo de teste: os dados ficam só neste browser. Código da festa: <b>demo</b>. Código de admin: <b>host</b>.</p>
           </Show>
           <Switch fallback={<Entrance />}>
             <Match when={party.isOpening()}><p class="loading" id="loading" role="status">A abrir a cortina…</p></Match>
+            <Match when={isTv() && party.data()}><TvScreen secondsLeft={secondsLeft} isMidnight={isMidnight()} /></Match>
             <Match when={party.me()}><Pages secondsLeft={secondsLeft} /></Match>
           </Switch>
           <Show when={toastText()}><p class="toast" id="toast" role="status">{toastText()}</p></Show>
           <canvas id="fx" aria-hidden="true" ref={useFireworksCanvas} />
-        </LiveContext.Provider>
+        </SoundContext.Provider></LiveContext.Provider>
       </PartyContext.Provider>
     </ApiContext.Provider>
   );
@@ -166,8 +174,19 @@ function celebrateMidnight(secondsLeft: Accessor<number>): void {
     if (isFinal) goToTab("party");
   }));
   createEffect(on(() => secondsLeft() === 0, (isNewYear) => {
-    if (isNewYear) [0, 900, 1800].forEach((delay) => setTimeout(() => burst(160), delay));
+    if (isNewYear) launchFireworks();
   }));
+}
+
+/** Fireworks on every screen when the winners are announced. */
+function celebrateWinners(live: Live): void {
+  createEffect(on(() => live.state()?.stage === "winners", (isAnnounced) => {
+    if (isAnnounced) launchFireworks();
+  }));
+}
+
+function launchFireworks(): void {
+  [0, 900, 1800].forEach((delay) => setTimeout(() => burst(160), delay));
 }
 
 /** The running game gets the whole screen. The host leaves it through the list of games. */
@@ -180,12 +199,14 @@ function isPlaying(live: Live): boolean {
 /** What the stylesheet needs to know about the whole page. */
 function dressThePage(party: Party, live: Live, secondsLeft: Accessor<number>): void {
   createEffect(() => {
+    const isShown = isTv() && party.data() !== undefined;
+    document.documentElement.classList.toggle("is-tv", isShown);
     document.body.classList.toggle("is-host", party.isHost());
-    document.body.classList.toggle("at-gate", !party.me() && !party.isOpening());
+    document.body.classList.toggle("at-gate", !isShown && !party.me() && !party.isOpening());
     document.body.classList.toggle("is-held", heldGame() !== null);
     document.body.classList.toggle("is-playing", isPlaying(live));
     document.body.classList.toggle("is-2027", secondsLeft() === 0);
-    document.body.dataset.tab = currentTab();
-    document.body.dataset.stage = openGame() ?? "lobby";
+    document.body.dataset.tab = isShown ? "games" : currentTab();
+    document.body.dataset.stage = (isShown ? live.state()?.stage : openGame()) ?? "lobby";
   });
 }

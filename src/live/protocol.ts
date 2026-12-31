@@ -44,10 +44,12 @@ export interface SidesState {
   /** Whether this phone's person has to pay if they do not vote. */
   readonly isIn: boolean;
   readonly result: SidesResult | null;
+  /** Every question of the game, once it is over. */
+  readonly past: readonly SidesResult[];
 }
 
-/** The games that can fill every phone at once. */
-export type StageGame = "trivia" | "words" | "sides" | "mafia";
+/** What can fill every phone at once. */
+export type StageGame = "trivia" | "words" | "sides" | "mafia" | "winners";
 
 /** The clock of the words game. */
 export interface ClockState {
@@ -88,6 +90,7 @@ export type ServerMessage =
 export interface Identity {
   readonly code: string;
   readonly hostCode: string;
+  /** Empty for a TV, which watches and never plays. */
   readonly player: string;
   readonly device: string;
 }

@@ -18,7 +18,9 @@ For that, the Source option in Settings → Pages must be "GitHub Actions".
 | Folder | What it has |
 | --- | --- |
 | `src/party` | The party: people, teams, database |
-| `src/live` | Live games: connection, trivia, De Que Lado Estás?, missions |
+| `src/live` | Live games: connection, trivia, De Que Lado Estás?, missions, winners |
+| `src/tv` | The big screen, at `#tv`: follows the games and never plays |
+| `src/sound` | The sounds of the show, made in the browser |
 | `src/games` | Words and Mafia |
 | `src/pages` | The entrance and the four tabs |
 | `src/sky` | The lights that spell names |
