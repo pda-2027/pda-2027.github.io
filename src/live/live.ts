@@ -4,8 +4,7 @@ import type { Party } from "../party/party.ts";
 import { goToGame, goToTab, isTv } from "../ui/navigation.ts";
 import { showToast } from "../ui/toast.ts";
 import { Connection } from "./connection.ts";
-import { createMissionView } from "./mission-view.ts";
-import { explainRefusal, type Identity, type LiveState, type Mission, type PhoneMessage, type ServerMessage, type StageGame } from "./protocol.ts";
+import { explainRefusal, type Identity, type LiveState, type PhoneMessage, type ServerMessage, type StageGame } from "./protocol.ts";
 
 export interface Live {
   /** False when the site has no live server, so nothing about it is shown. */
@@ -14,8 +13,6 @@ export interface Live {
   readonly state: Accessor<LiveState | null>;
   /** The game this phone cannot leave while the host has it on every phone. The host is never held. */
   readonly heldGame: Accessor<StageGame | null>;
-  readonly mission: Accessor<Mission | null>;
-  hideMission(): void;
   /** Answers whether the message left. If not, the person has been told. */
   send(message: PhoneMessage): boolean;
 }
@@ -25,7 +22,6 @@ const RELEASE_MS = 15_000;
 /** The live games: the server decides everything, and this only keeps what it says. */
 export function createLive(party: Party, url = ""): Live {
   const [store, setStore] = createStore<{ state: LiveState | null }>({ state: null });
-  const mission = createMissionView();
   const connection = url ? new Connection(url, { onMessage: receive, onDrop: drop }) : null;
   const [heldGame, setHeldGame] = createSignal<StageGame | null>(null);
   let lastStage: StageGame | null = null;
@@ -42,7 +38,6 @@ export function createLive(party: Party, url = ""): Live {
 
   createEffect(on(news, () => connection?.identify(identity())));
   createEffect(on(() => [party.me()?.id, isTv()], () => {
-    mission.hide();
     lastStage = null;
     setHeldGame(null);
     if (!isHere()) setStore("state", null);
@@ -55,7 +50,6 @@ export function createLive(party: Party, url = ""): Live {
 
   function receive(message: ServerMessage): void {
     if (message.type === "state") follow(message);
-    else if (message.type === "mission") mission.show(message);
     else if (message.type === "notice") showToast(message.text);
     else if (message.type === "refused") sayRefusal(message.code);
   }
@@ -89,7 +83,7 @@ export function createLive(party: Party, url = ""): Live {
     return isSent;
   }
 
-  return { isAvailable: connection !== null, state: () => store.state, heldGame, mission: mission.current, hideMission: mission.hide, send };
+  return { isAvailable: connection !== null, state: () => store.state, heldGame, send };
 }
 
 function sayRefusal(code: string): void {

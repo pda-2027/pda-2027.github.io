@@ -1,9 +1,17 @@
 import type { Call } from "./rpc.ts";
-import type { Entry, EntryKind, PartyInfo, Player, Role } from "./types.ts";
+import type { Entry, EntryKind, Mission, PartyInfo, Player, Role } from "./types.ts";
 
 interface Casting {
   readonly id: string;
   readonly role: Role;
+  device?: string;
+}
+
+interface Assignment {
+  readonly player: string;
+  text: string;
+  swapped: boolean;
+  approved: boolean;
   device?: string;
 }
 
@@ -14,12 +22,14 @@ interface Database {
   players: Player[];
   entries: Entry[];
   cast: Casting[];
+  missions: Assignment[];
 }
 
 type Args = Readonly<Record<string, unknown>>;
 type Procedure = (db: Database, args: Args) => unknown;
 
 const KEY = "pda-demo";
+const MISSIONS = ["Faz alguém rir", "Faz um brinde", "Ensina um passo de dança"] as const;
 const WALL: readonly EntryKind[] = ["resolucao", "mensagem"];
 
 /** Stands in for the database inside this browser, to try things out without publishing. */
@@ -36,7 +46,7 @@ export function createDemo(): Call {
 }
 
 function load(): Database {
-  const empty: Database = { info: {}, teams: 0, round: 0, players: [], entries: [], cast: [] };
+  const empty: Database = { info: {}, teams: 0, round: 0, players: [], entries: [], cast: [], missions: [] };
   return { ...empty, ...(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Database>) };
 }
 
@@ -71,6 +81,24 @@ const PROCEDURES: Readonly<Record<string, Procedure>> = {
     const narrator = db.cast.find(({ id, role }) => id === args.p_player && role === "narrador");
     open(narrator, args, "nao_narrador");
     return db.cast.filter((one) => one !== narrator).map(({ id, role, device }) => ({ id, role, seen: Boolean(device) }));
+  },
+  pda_mission_mine: (db, args) => describeMission(openMission(db, args)),
+  pda_mission_swap: (db, args) => {
+    const mission = openMission(db, args);
+    if (mission.approved) throw new Error("missao_aprovada");
+    if (mission.swapped) throw new Error("missao_ja_trocada");
+    mission.text = pickMission(mission.text);
+    mission.swapped = true;
+    return describeMission(mission);
+  },
+  pda_mission_list: (db) => db.missions.map((mission) => ({ player: mission.player, ...describeMission(mission) })),
+  pda_mission_approve: (db, { p_player }) => {
+    const mission = db.missions.find(({ player, approved }) => player === p_player && !approved);
+    if (!mission) throw new Error("missao_aprovada");
+    mission.approved = true;
+  },
+  pda_mission_release: (db, { p_player }) => {
+    delete db.missions.find(({ player }) => player === p_player)?.device;
   },
 };
 
@@ -111,6 +139,7 @@ function remove(db: Database, { p_what, p_id }: Args): void {
   if (p_what === "player") {
     db.players = db.players.filter(({ id }) => id !== p_id);
     db.entries = db.entries.filter(({ player }) => player !== p_id);
+    db.missions = db.missions.filter(({ player }) => player !== p_id);
   } else {
     db.entries = db.entries.filter(({ id }) => id !== p_id);
   }
@@ -129,6 +158,27 @@ function open(casting: Casting | undefined, { p_device }: Args, missing: string)
   if (casting.device && casting.device !== p_device) throw new Error("papel_ocupado");
   casting.device = String(p_device);
   return casting;
+}
+
+/** Gives a mission to whoever has none. The first phone to open it keeps it. */
+function openMission(db: Database, { p_player, p_device }: Args): Assignment {
+  if (!db.players.some(({ id }) => id === p_player)) throw new Error("pessoa_desconhecida");
+  let mission = db.missions.find(({ player }) => player === p_player);
+  if (!mission) {
+    mission = { player: String(p_player), text: pickMission(), swapped: false, approved: false };
+    db.missions.push(mission);
+  }
+  if (mission.device && mission.device !== p_device) throw new Error("missao_ocupada");
+  mission.device = String(p_device);
+  return mission;
+}
+
+function describeMission({ text, swapped, approved }: Assignment): Mission {
+  return { text, swapped, approved };
+}
+
+function pickMission(old = ""): string {
+  return shuffle(MISSIONS.filter((text) => text !== old))[0] ?? old;
 }
 
 function shuffle<T>(items: readonly T[]): T[] {

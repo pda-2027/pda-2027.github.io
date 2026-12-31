@@ -89,25 +89,69 @@ describe("the points", () => {
 });
 
 describe("missions", () => {
-  const mission = { type: "mission", text: "Diz abacaxi", status: "active", until: Date.parse("2026-12-31T22:00:00Z") } as const;
-
   test("the letter hides itself, and is never left for the next person", async () => {
     await openApp(createWorld());
-    const socket = connect(liveState());
-    click("#missionOpen");
-    expect(socket.sentOf("mission")).toHaveLength(1);
-    socket.say(mission);
+    connect(liveState());
+    await openMission();
     expect(get("#missionPlay").textContent).toContain("Diz abacaxi");
     await settle(20_000);
     expect(get("#missionPlay").textContent).not.toContain("Diz abacaxi");
 
-    socket.say(mission);
+    await openMission();
     click("#me");
     get("#knownList button:nth-child(2)").click();
     await settle();
     connect(liveState());
     expect(find("#missionOpen")).not.toBeNull();
     expect(document.body.textContent).not.toContain("Diz abacaxi");
+  });
+
+  test("a guest can swap once, and cannot say it is done", async () => {
+    await openApp(createWorld());
+    connect(liveState());
+    await openMission();
+    const buttons = [...get("#missionPlay").querySelectorAll("button")].map(({ id }) => id);
+    expect(buttons).toEqual(["missionHide", "missionSwap"]);
+    click("#missionSwap");
+    await settle();
+    expect(get("#missionPlay").textContent).toContain("Diz bacalhau");
+    expect(find("#missionSwap")).toBeNull();
+  });
+
+  test("nothing is swapped when the guest has second thoughts", async () => {
+    const world = createWorld();
+    await openApp(world);
+    connect(liveState());
+    await openMission();
+    vi.spyOn(window, "confirm").mockReturnValueOnce(false);
+    click("#missionSwap");
+    await settle();
+    expect(world.calls).not.toContain("swapMission");
+  });
+
+  test("the host approves, and the team gets one point", async () => {
+    await openApp(createWorld(), { host: true });
+    const socket = connect(liveState({ host: true }));
+    click("#missionsList");
+    await settle(100);
+    expect(get("#givenMissions").textContent).toContain("Bruno");
+    click("#approve-p2");
+    await settle(100);
+    expect(socket.sentOf("score")).toEqual([{ type: "score", team: 2, delta: 1 }]);
+    expect(find("#approve-p2")).toBeNull();
+    expect(get("#givenMissions").textContent).toContain("Aprovada");
+  });
+
+  test("a mission the database refuses to approve gives no point", async () => {
+    const world = createWorld();
+    await openApp(world, { host: true });
+    const socket = connect(liveState({ host: true }));
+    click("#missionsList");
+    await settle(100);
+    world.failure = "missao_aprovada";
+    click("#approve-p2");
+    await settle(100);
+    expect(socket.sentOf("score")).toEqual([]);
   });
 
   test("the name chosen to be released survives other people's news", async () => {
@@ -123,6 +167,11 @@ describe("missions", () => {
     expect(FakeSocket.last.sentOf("release")).toEqual([{ type: "release", player: "p3" }]);
   });
 });
+
+async function openMission(): Promise<void> {
+  click("#missionOpen");
+  await settle();
+}
 
 describe("who is connected", () => {
   test("everyone sees who would get the game while they wait for it", async () => {

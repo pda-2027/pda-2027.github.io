@@ -299,6 +299,7 @@ body:not([data-stage=lobby]) #lobbyPage, [data-stage=lobby] .back { display: non
 .ask input { min-width: 0; flex: 1; }
 .ideas { list-style: none; width: 100%; margin: 1rem 0 0; padding: 0; text-align: left; }
 .ideas li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .625rem 0; overflow-wrap: anywhere; }
+.ideas .btn { flex: none; }
 .ideas small { color: var(--soft); font-size: .9375rem; display: block; }
 
 #triviaPlay, #sidesPlay, #missionPlay, #mafiaPlay { display: grid; justify-items: center; width: 100%; }

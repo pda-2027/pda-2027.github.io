@@ -46,3 +46,14 @@ export interface CastMember {
   readonly role: Role;
   readonly seen: boolean;
 }
+
+/** One for the whole night, which its owner can swap once. */
+export interface Mission {
+  readonly text: string;
+  readonly swapped: boolean;
+  readonly approved: boolean;
+}
+
+export interface GivenMission extends Mission {
+  readonly player: string;
+}

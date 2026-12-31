@@ -1,23 +1,25 @@
-import { createSignal, For, Match, Show, Switch, type JSX } from "solid-js";
+import { createSignal, For, onCleanup, Show, type JSX } from "solid-js";
+import { useApi } from "../party/api-context.ts";
+import { explain } from "../party/errors.ts";
 import { useParty } from "../party/party.ts";
+import type { Mission } from "../party/types.ts";
 import { showToast } from "../ui/toast.ts";
 import { useLive } from "./live.ts";
-import type { Mission, MissionOutcome } from "./protocol.ts";
+import { MissionApprovals } from "./MissionApprovals.tsx";
 
-const RESULT_TEXT: Readonly<Record<MissionOutcome, string>> = {
-  done: "Missão cumprida! Se já tens equipa, ela ganhou um ponto.",
-  caught: "Apanharam-te. Para a próxima corre melhor.",
-};
+const LETTER_VISIBLE_MS = 20_000;
 
+/** One mission for the whole night. The database keeps it, and only the host approves it. */
 export function Missions(): JSX.Element {
   const live = useLive();
+  const party = useParty();
   return (
     <div id="missionPlay">
       <Show when={live.state()}>
         {(state) => (
           <>
             <Show when={state().missionsOn} fallback={<p class="wait">As missões aparecem aqui quando o admin as ligar.</p>}>
-              <MyMission />
+              <Show when={party.me()?.id} keyed><MyMission /></Show>
             </Show>
             <Show when={state().host}><HostControls missionsOn={state().missionsOn} /></Show>
           </>
@@ -28,73 +30,94 @@ export function Missions(): JSX.Element {
 }
 
 function MyMission(): JSX.Element {
-  const live = useLive();
+  const party = useParty();
+  const api = useApi();
+  const [mission, setMission] = createSignal<Mission>();
+  const [isAsking, setIsAsking] = createSignal(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(timer));
+
+  /** The letter hides itself, so a phone left on the table gives nothing away. */
+  const hide = (): void => {
+    clearTimeout(timer);
+    setMission(undefined);
+  };
+  const show = async (ask: () => Promise<Mission>): Promise<void> => {
+    setIsAsking(true);
+    try {
+      const answer = await ask();
+      clearTimeout(timer);
+      setMission(answer);
+      timer = setTimeout(hide, LETTER_VISIBLE_MS);
+    } catch (error) {
+      showToast(explain(error));
+    }
+    setIsAsking(false);
+  };
+  const open = (): void => void show(() => api.readMission(party.phone()));
+  const swap = (): void => {
+    if (!confirm("Trocar de missão? Só podes trocar uma vez e não podes voltar à antiga.")) return;
+    void show(() => api.swapMission(party.phone()));
+  };
   return (
-    <Show when={live.mission()} fallback={<Envelope />}>
-      {(mission) => (
-        <Switch>
-          <Match when={mission().status === "active"}><Letter mission={mission()} /></Match>
-          <Match when={mission().status !== "active"}><Result mission={mission()} /></Match>
-        </Switch>
-      )}
+    <Show when={mission()} fallback={<Envelope isAsking={isAsking()} onOpen={open} />}>
+      {(shown) => <Letter mission={shown()} isAsking={isAsking()} onSwap={swap} onHide={hide} />}
     </Show>
   );
 }
 
-function Envelope(): JSX.Element {
-  const live = useLive();
+function Envelope(props: { readonly isAsking: boolean; readonly onOpen: () => void }): JSX.Element {
   return (
     <div class="role">
       <div class="envelope" />
-      <p>Tens uma missão nova a cada hora. Vê&#8209;a sem ninguém espreitar.</p>
-      <button type="button" class="btn" id="missionOpen" onClick={() => live.send({ type: "mission" })}>Ver a minha missão</button>
+      <p>Tens uma só missão para a noite toda. Vê&#8209;a sem ninguém espreitar.</p>
+      <button type="button" class="btn" id="missionOpen" disabled={props.isAsking} onClick={() => props.onOpen()}>Ver a minha missão</button>
     </div>
   );
 }
 
-function Letter(props: { readonly mission: Mission }): JSX.Element {
-  const live = useLive();
-  const finish = (outcome: MissionOutcome): boolean => live.send({ type: "mission_end", outcome });
+interface LetterProps {
+  readonly mission: Mission;
+  readonly isAsking: boolean;
+  readonly onSwap: () => void;
+  readonly onHide: () => void;
+}
+
+function Letter(props: LetterProps): JSX.Element {
+  const canSwap = (): boolean => !props.mission.swapped && !props.mission.approved;
+  const note = (): string => {
+    if (props.mission.approved) return "Missão cumprida! O admin já a aprovou.";
+    return `Ninguém pode perceber. É o admin que decide se a cumpriste.${props.mission.swapped ? " Já usaste a tua troca." : ""}`;
+  };
   return (
     <div class="role">
       <div class="letter">
         <div>
           <p class="question">{props.mission.text}</p>
-          <p>{`Tens até às ${formatHour(props.mission.until)}. Ninguém pode perceber.`}</p>
+          <p>{note()}</p>
         </div>
       </div>
       <div class="row">
-        <button type="button" class="btn" id="missionDone" onClick={() => finish("done")}>Consegui!</button>
-        <button type="button" class="btn btn--line" id="missionCaught" onClick={() => finish("caught")}>Apanharam-me</button>
-        <button type="button" class="btn btn--line" id="missionHide" onClick={() => live.hideMission()}>Esconder</button>
+        <button type="button" class="btn" id="missionHide" onClick={() => props.onHide()}>Esconder</button>
+        <Show when={canSwap()}>
+          <button type="button" class="btn btn--line" id="missionSwap" disabled={props.isAsking} onClick={() => props.onSwap()}>Trocar (só uma vez)</button>
+        </Show>
       </div>
     </div>
   );
-}
-
-function Result(props: { readonly mission: Mission }): JSX.Element {
-  const text = (): string => (props.mission.status === "active" ? "" : RESULT_TEXT[props.mission.status]);
-  return (
-    <div class="role">
-      <p class="question">{text()}</p>
-      <p>{`A próxima chega às ${formatHour(props.mission.until)}.`}</p>
-    </div>
-  );
-}
-
-function formatHour(time: number): string {
-  return new Date(time).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
 }
 
 function HostControls(props: { readonly missionsOn: boolean }): JSX.Element {
   const party = useParty();
   const live = useLive();
+  const api = useApi();
   const [chosen, setChosen] = createSignal("");
   const release = (): void => {
     const player = party.players().find(({ id }) => id === chosen());
     if (!player) return showToast("Escolhe primeiro um nome.");
-    const isSent = live.send({ type: "release", player: player.id });
-    if (isSent) showToast(`${player.name} já pode jogar noutro telemóvel.`);
+    if (!live.send({ type: "release", player: player.id })) return;
+    const hostCode = party.hostCode();
+    void party.act(() => api.releaseMission(hostCode, player.id), `${player.name} já pode jogar noutro telemóvel.`);
   };
   return (
     <div class="narrator">
@@ -102,6 +125,7 @@ function HostControls(props: { readonly missionsOn: boolean }): JSX.Element {
         onClick={() => live.send({ type: "missions", on: !props.missionsOn })}>
         {props.missionsOn ? "Desligar missões" : "Ligar missões"}
       </button>
+      <MissionApprovals />
       <p>Se alguém trocou de telemóvel, liberta o nome para poder jogar no novo.</p>
       <div class="deal">
         <label for="releasePlayer">Nome</label>

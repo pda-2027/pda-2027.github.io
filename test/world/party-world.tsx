@@ -3,7 +3,7 @@ import { vi } from "vitest";
 import { App } from "../../src/App.tsx";
 import type { LiveState, SidesState, TriviaState } from "../../src/live/protocol.ts";
 import type { PartyApi } from "../../src/party/api.ts";
-import type { PartyData, Player, Role } from "../../src/party/types.ts";
+import type { Mission, PartyData, Player, Role } from "../../src/party/types.ts";
 import { FakeSocket } from "./fake-socket.ts";
 
 export const GUESTS: readonly Player[] = [
@@ -19,6 +19,7 @@ export interface World {
   /** What the database answers instead, while it is set. */
   failure: string;
   role: Role;
+  mission: Mission;
   readonly calls: string[];
   readonly api: PartyApi;
 }
@@ -33,6 +34,7 @@ export function createWorld(changes: Partial<PartyData> = {}): World {
     party: { info: null, teams: 3, players: GUESTS, entries: [], host: false, mafia: { round: 0, narrator: null, players: [] }, ...changes },
     failure: "",
     role: "mafia",
+    mission: { text: "Diz abacaxi", swapped: false, approved: false },
     calls,
     api: {
       read: (_code, hostCode) => answer("read", () => ({ ...world.party, host: hostCode === "host" })),
@@ -45,6 +47,11 @@ export function createWorld(changes: Partial<PartyData> = {}): World {
       endRound: () => answer("endRound", () => null),
       readRole: () => answer("readRole", () => world.role),
       readCast: () => answer("readCast", () => []),
+      readMission: () => answer("readMission", () => world.mission),
+      swapMission: () => answer("swapMission", () => (world.mission = { text: "Diz bacalhau", swapped: true, approved: false })),
+      listMissions: () => answer("listMissions", () => [{ player: "p2", ...world.mission }]),
+      approveMission: () => answer("approveMission", () => (world.mission = { ...world.mission, approved: true })),
+      releaseMission: () => answer("releaseMission", () => null),
     },
   };
   return world;

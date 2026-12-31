@@ -1,7 +1,6 @@
 /** What the live server and the phones say to each other. The server's side is party-live/src/messages.ts and view.ts. */
 export type TriviaPhase = "idle" | "open" | "buzzed" | "revealed" | "finished";
 export type TriviaStep = "start" | "right" | "wrong" | "reveal" | "next" | "stop";
-export type MissionOutcome = "done" | "caught";
 
 export interface Buzz {
   readonly player: string;
@@ -73,16 +72,8 @@ export interface LiveState {
   readonly online: readonly string[];
 }
 
-export interface Mission {
-  readonly type: "mission";
-  readonly text: string;
-  readonly status: "active" | MissionOutcome;
-  readonly until: number;
-}
-
 export type ServerMessage =
   | LiveState
-  | Mission
   | { readonly type: "notice"; readonly text: string }
   | { readonly type: "refused"; readonly code: string }
   | { readonly type: "pong" };
@@ -105,8 +96,7 @@ export type PhoneMessage =
   | { readonly type: "stage"; readonly game: StageGame | null }
   | { readonly type: "clock"; readonly on: boolean }
   | { readonly type: "score"; readonly team: number; readonly delta: 1 | -1 }
-  | { readonly type: "score_reset" | "teams_drawn" | "mission" }
-  | { readonly type: "mission_end"; readonly outcome: MissionOutcome }
+  | { readonly type: "score_reset" | "teams_drawn" }
   | { readonly type: "missions"; readonly on: boolean }
   | { readonly type: "release"; readonly player: string };
 
@@ -115,8 +105,6 @@ const REFUSALS: Readonly<Record<string, string>> = {
   aparelho_diferente: "Este nome já joga noutro telemóvel. Pede ao admin para o libertar.",
   apresentador: "Quem está como admin vê as respostas, por isso não pode carregar.",
   equipa_bloqueada: "A tua equipa já falhou esta pergunta.",
-  missao_terminada: "Essa missão já acabou. Vê a próxima.",
-  missoes_desligadas: "As missões estão desligadas.",
   sem_sessao: "Ainda estamos a ligar. Tenta outra vez.",
   sem_equipas: "Falta sortear as equipas.",
   tarde_demais: "Alguém foi mais rápido.",

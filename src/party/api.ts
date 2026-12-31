@@ -1,7 +1,7 @@
 import { config } from "../config.ts";
 import { createDemo } from "./demo.ts";
 import { createRpc, type Call } from "./rpc.ts";
-import type { CastMember, EntryKind, PartyData, PartyInfo, Player, Role } from "./types.ts";
+import type { CastMember, EntryKind, GivenMission, Mission, PartyData, PartyInfo, Player, Role } from "./types.ts";
 
 export interface Phone {
   readonly code: string;
@@ -20,6 +20,12 @@ export interface PartyApi {
   endRound(hostCode: string): Promise<unknown>;
   readRole(phone: Phone): Promise<Role>;
   readCast(phone: Phone): Promise<readonly CastMember[]>;
+  /** The first look gives the person a mission, and keeps it on that phone. */
+  readMission(phone: Phone): Promise<Mission>;
+  swapMission(phone: Phone): Promise<Mission>;
+  listMissions(hostCode: string): Promise<readonly GivenMission[]>;
+  approveMission(hostCode: string, player: string): Promise<unknown>;
+  releaseMission(hostCode: string, player: string): Promise<unknown>;
 }
 
 export const isDemo = !config.supabaseUrl || !config.supabaseKey;
@@ -36,6 +42,11 @@ export function createApi(call: Call = connect()): PartyApi {
     endRound: (hostCode) => call("pda_mafia_end", { p_host: hostCode }),
     readRole: (phone) => call("pda_mafia_role", argumentsOf(phone)),
     readCast: (phone) => call("pda_mafia_cast", argumentsOf(phone)),
+    readMission: (phone) => call("pda_mission_mine", argumentsOf(phone)),
+    swapMission: (phone) => call("pda_mission_swap", argumentsOf(phone)),
+    listMissions: (hostCode) => call("pda_mission_list", { p_host: hostCode }),
+    approveMission: (hostCode, player) => call("pda_mission_approve", { p_host: hostCode, p_player: player }),
+    releaseMission: (hostCode, player) => call("pda_mission_release", { p_host: hostCode, p_player: player }),
   };
 }
 
