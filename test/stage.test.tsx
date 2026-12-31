@@ -98,7 +98,7 @@ describe("the points", () => {
   test("say who won at the end of trivia", async () => {
     await openApp(createWorld());
     connect(liveState({ stage: "trivia", scores: [1, 4, 4], trivia: { phase: "finished" } }));
-    expect(get("#winners").textContent).toBe("Empate em primeiro, com 4 pontos: Cuecas Azuis e Pé Direito!");
+    expect(get("#winners").textContent).toBe("Empate em primeiro, com 4 pontos: Cuecas\u00a0Azuis e Pé\u00a0Direito!");
   });
 });
 

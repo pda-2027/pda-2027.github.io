@@ -2,12 +2,15 @@ import { createSignal, For, Show, type Accessor, type JSX } from "solid-js";
 import { useParty } from "../party/party.ts";
 import type { PartyInfo } from "../party/types.ts";
 import { Sky } from "../sky/Sky.tsx";
+import { useLive } from "../live/live.ts";
 import { splitCountdown } from "../ui/countdown.ts";
+import { TV_ADDRESS } from "../ui/navigation.ts";
 import { InfoDialog } from "./InfoDialog.tsx";
 import { readPlan } from "./plan.ts";
 
 export function PartyPage(props: { readonly secondsLeft: Accessor<number> }): JSX.Element {
   const party = useParty();
+  const live = useLive();
   const [isEditing, setIsEditing] = createSignal(false);
   const isNewYear = (): boolean => props.secondsLeft() === 0;
   return (
@@ -20,6 +23,15 @@ export function PartyPage(props: { readonly secondsLeft: Accessor<number> }): JS
         </div>
       </Show>
       <div id="info"><Information info={party.data()?.info ?? {}} /></div>
+      <Show when={live.isAvailable}>
+        <div class="info to-tv">
+          <div>
+            <h2>Na televisão</h2>
+            <p>Abre isto no computador ou num tablet e espelha o ecrã para a TV. Todos seguem o jogo lá e respondem no telemóvel.</p>
+            <a class="btn btn--line" id="openTv" href={TV_ADDRESS}>Abrir modo TV</a>
+          </div>
+        </div>
+      </Show>
       <Show when={party.isHost()}>
         <button class="btn btn--line host-only" id="editInfo" type="button" onClick={() => setIsEditing(true)}>Editar informações</button>
       </Show>

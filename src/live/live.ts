@@ -1,7 +1,7 @@
 import { createContext, createEffect, createMemo, createSignal, on, onCleanup, onMount, useContext, type Accessor } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
 import type { Party } from "../party/party.ts";
-import { goToGame, goToTab } from "../ui/navigation.ts";
+import { goToGame, goToTab, isTv } from "../ui/navigation.ts";
 import { showToast } from "../ui/toast.ts";
 import { Connection } from "./connection.ts";
 import { createMissionView } from "./mission-view.ts";
@@ -31,20 +31,21 @@ export function createLive(party: Party, url = ""): Live {
   let lastStage: StageGame | null = null;
   let releaseTimer: ReturnType<typeof setTimeout> | undefined;
 
+  /** A TV is nobody, so it needs no name: only a party to show. */
+  const isHere = (): boolean => (isTv() ? party.data() !== undefined : party.me() !== undefined);
   const identity = createMemo<Identity | null>(() => {
-    const me = party.me();
-    return me ? { ...party.phone(), hostCode: party.hostCode() } : null;
+    if (!isHere()) return null;
+    return isTv() ? { ...party.phone(), hostCode: "", player: "" } : { ...party.phone(), hostCode: party.hostCode() };
   });
   // What the live server needs to hear about. New posts on the wall are not its business.
   const news = createMemo(() => JSON.stringify([identity(), party.players(), party.data()?.teams]));
 
   createEffect(on(news, () => connection?.identify(identity())));
-  createEffect(on(() => party.me()?.id, (player) => {
+  createEffect(on(() => [party.me()?.id, isTv()], () => {
     mission.hide();
     lastStage = null;
-    if (player) return;
-    setStore("state", null);
     setHeldGame(null);
+    if (!isHere()) setStore("state", null);
   }));
   wakeWithTheScreen(() => connection?.wake());
   onCleanup(() => {
@@ -61,9 +62,10 @@ export function createLive(party: Party, url = ""): Live {
 
   /** A new game takes every phone to it, wherever it was. A phone that only reconnected stays where it was. */
   function follow(state: LiveState): void {
-    if (!party.me()) return;
+    if (!isHere()) return;
     clearTimeout(releaseTimer);
     setStore("state", reconcile(state));
+    if (isTv()) return;
     setHeldGame(state.host ? null : state.stage);
     if (state.stage === lastStage) return;
     lastStage = state.stage;

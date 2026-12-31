@@ -9,6 +9,8 @@ import { StageEnd } from "../live/StageEnd.tsx";
 import { Missions } from "../live/Missions.tsx";
 import { Sides } from "../live/Sides.tsx";
 import { Trivia } from "../live/Trivia.tsx";
+import { Winners } from "../live/Winners.tsx";
+import { SoundButton } from "../sound/SoundButton.tsx";
 import { addressOf, openGame, type GameId } from "../ui/navigation.ts";
 
 interface Game {
@@ -30,7 +32,10 @@ const GAMES: readonly Game[] = [
     text: "A cidade adormece, os mafiosos acordam. De dia, todos votam em quem acham que está a mentir." },
   { id: "missions", name: "Missões secretas", color: "--violet", play: Missions,
     text: "Uma missão só tua, a noite toda. Cumpre\u2011a sem ninguém dar por isso e ganha um ponto para a equipa." },
+  { id: "winners", name: "Vencedores", color: "--gold", play: Winners, text: "" },
 ];
+/** The winners are announced by the host, and not picked on the board. */
+const BOARD = GAMES.filter(({ id }) => id !== "winners");
 
 /** You pick a game on the board, and it gets the whole stage. */
 export function GamesPage(): JSX.Element {
@@ -44,10 +49,11 @@ export function GamesPage(): JSX.Element {
         <p class="lead">Escolhe um jogo para o pores em palco.</p>
         <Show when={!openGame()}><ScoreStrip /></Show>
         <nav class="lobby" id="lobby" aria-label="Jogos">
-          <For each={GAMES}>
+          <For each={BOARD}>
             {(game) => <a class={`tile tile--${game.id}`} href={addressOf(game.id)} hidden={!isOnBoard(game)}><span class="tile-art" /><b>{game.name}</b></a>}
           </For>
         </nav>
+        <Show when={live.state()?.host}><p class="board-sound"><SoundButton /></p></Show>
       </div>
       <a class="back" href="#board">Todos os jogos</a>
       <Show when={openGame()}><ScoreStrip /></Show>

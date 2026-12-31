@@ -11,7 +11,7 @@ export function StageEnd(props: { readonly game: GameId }): JSX.Element {
   const isNeeded = (state: LiveState): boolean => {
     if (!state.host || state.stage !== props.game) return false;
     if (props.game === "mafia") return party.mafia().players.length === 0;
-    return props.game === "words" || state.trivia.phase === "finished" || state.sides.phase === "finished";
+    return props.game === "words" || props.game === "winners" || state.trivia.phase === "finished" || state.sides.phase === "finished";
   };
   return (
     <Show when={live.state()}>

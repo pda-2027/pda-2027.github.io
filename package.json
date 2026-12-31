@@ -14,7 +14,8 @@
   },
   "dependencies": {
     "@tanstack/solid-query": "^5.109.0",
-    "solid-js": "^1.9.21"
+    "solid-js": "^1.9.21",
+    "uqr": "^0.1.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -2,6 +2,9 @@ const COLORS = ["#ffc94a", "#ffe7ad", "#ff8ac4", "#e3222f"] as const;
 const GRAVITY = 0.07;
 const DRAG = 0.975;
 const FADE = 0.014;
+const SPARK_SIZE = 2.6;
+/** The width of a phone. On a TV everything grows with the screen. */
+const PHONE_WIDTH = 430;
 
 interface Spark {
   readonly x: number;
@@ -32,9 +35,13 @@ export function burst(count: number): void {
 
 function createSpark(x: number, y: number, index: number): Spark {
   const angle = Math.random() * Math.PI * 2;
-  const speed = 2 + Math.random() * 7;
+  const speed = (2 + Math.random() * 7) * measureScreen();
   const color = COLORS[index % COLORS.length] ?? COLORS[0];
   return { x, y, speedX: Math.cos(angle) * speed, speedY: Math.sin(angle) * speed, life: 1, color };
+}
+
+function measureScreen(): number {
+  return Math.max(1, Math.min(innerWidth, innerHeight) / PHONE_WIDTH);
 }
 
 function drawFrame(context: CanvasRenderingContext2D): void {
@@ -44,7 +51,7 @@ function drawFrame(context: CanvasRenderingContext2D): void {
     context.globalAlpha = life;
     context.fillStyle = color;
     context.beginPath();
-    context.arc(x, y, 2.6, 0, 7);
+    context.arc(x, y, SPARK_SIZE * measureScreen(), 0, 7);
     context.fill();
   });
   context.globalAlpha = 1;

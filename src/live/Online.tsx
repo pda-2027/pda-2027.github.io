@@ -1,5 +1,6 @@
 import { Show, type JSX } from "solid-js";
 import { useParty } from "../party/party.ts";
+import { listNames } from "../party/teams.ts";
 
 interface OnlineProps {
   readonly names: readonly string[];
@@ -11,8 +12,8 @@ export function Online(props: OnlineProps): JSX.Element {
   const missing = (): readonly string[] => party.players().map(({ name }) => name).filter((name) => !props.names.includes(name));
   return (
     <div class="online" role="status">
-      <p><b>{`Ligados agora (${props.names.length}):`}</b>{` ${props.names.join(", ")}`}</p>
-      <Show when={missing().length > 0}><p><b>Por ligar:</b>{` ${missing().join(", ")}`}</p></Show>
+      <p><b>{`Ligados agora (${props.names.length}):`}</b>{` ${listNames(props.names)}`}</p>
+      <Show when={missing().length > 0}><p><b>Por ligar:</b>{` ${listNames(missing())}`}</p></Show>
     </div>
   );
 }

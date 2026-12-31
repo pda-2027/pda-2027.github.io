@@ -1,7 +1,9 @@
 import { Show, untrack, type JSX } from "solid-js";
+import { listNames } from "../party/teams.ts";
 import { Connecting } from "./Connecting.tsx";
 import { useLive } from "./live.ts";
 import type { Side, SidesResult, SidesState, SidesStep } from "./protocol.ts";
+import { Ending } from "./Ending.tsx";
 import { Online } from "./Online.tsx";
 import { findLosers, isPlaying, judge, percentOf, type Verdict } from "./sides-result.ts";
 
@@ -39,21 +41,22 @@ function Waiting(props: WaitingProps): JSX.Element {
   const start = (): void => void live.send({ type: "sides", step: "start", round: props.sides.round });
   return (
     <div class="role">
-      <Show when={props.isHost} fallback={<Podiums isOver={isOver()} />}>
-        <p class="wait">{isOver() ? "Fim do jogo!" : "São 10 perguntas, e também votas. Podes começar já: quem chegar depois entra na pergunta seguinte."}</p>
+      <Show when={isOver()}><Ending past={props.sides.past} /></Show>
+      <Show when={props.isHost} fallback={<Show when={!isOver()}><Podiums /></Show>}>
+        <p class="wait">{isOver() ? "Há mais 10 perguntas, se quiserem." : "São 10 perguntas, e também votas. Podes começar já: quem chegar depois entra na pergunta seguinte."}</p>
         <button type="button" class="btn" id="sidesStart" onClick={start}>{isOver() ? "Jogar outra vez" : "Começar"}</button>
       </Show>
-      <Online names={props.online} />
+      <Show when={!isOver()}><Online names={props.online} /></Show>
     </div>
   );
 }
 
 /** The podiums wait on stage with their lights off. */
-function Podiums(props: { readonly isOver: boolean }): JSX.Element {
+function Podiums(): JSX.Element {
   return (
     <>
       <div class="duel is-off" aria-hidden="true"><span class="side side--left">Este</span><span class="side side--right">Ou este</span></div>
-      <p class="wait">{props.isOver ? "Fim do jogo!" : "Começa quando o admin quiser. Fica por perto: tens 15 segundos para cada pergunta."}</p>
+      <p class="wait">Começa quando o admin quiser. Fica por perto: tens 15 segundos para cada pergunta.</p>
     </>
   );
 }
@@ -77,7 +80,7 @@ function Round(props: SidesProps): JSX.Element {
 }
 
 /** Both sides shrink together until the longest word fits on one line. */
-function measureLongestWord({ left, right }: SidesState): number {
+export function measureLongestWord({ left, right }: SidesState): number {
   return Math.max(...`${left} ${right}`.split(/\s+/).map((word) => word.length));
 }
 
@@ -94,12 +97,12 @@ function SideButton(props: SidesProps & { readonly side: Side }): JSX.Element {
       aria-pressed={props.sides.mine === props.side} disabled={props.sides.phase !== "open"} onClick={vote}>
       <Show when={props.sides.result}>{(result) => <strong>{`${percentOf(props.side, result())}%`}</strong>}</Show>
       <b>{props.sides[props.side]}</b>
-      <Show when={names().length > 0}><span class="names">{names().join(", ")}</span></Show>
+      <Show when={names().length > 0}><span class="names">{listNames(names())}</span></Show>
     </button>
   );
 }
 
-function Countdown(props: SidesProps): JSX.Element {
+export function Countdown(props: SidesProps): JSX.Element {
   return (
     <>
       <Bar sides={props.sides} />
@@ -125,12 +128,12 @@ function Outcome(props: SidesProps & { readonly result: SidesResult }): JSX.Elem
     <div role="status">
       <p class="verdict" data-verdict={verdict()}>{VERDICTS[verdict()]}</p>
       <p>{explainOutcome(props.result)}</p>
-      <Show when={props.result.missing.length > 0}><p>{`Paga por não votar: ${props.result.missing.join(", ")}.`}</p></Show>
+      <Show when={props.result.missing.length > 0}><p>{`Paga por não votar: ${listNames(props.result.missing)}.`}</p></Show>
     </div>
   );
 }
 
-function explainOutcome(result: SidesResult): string {
+export function explainOutcome(result: SidesResult): string {
   const losers = findLosers(result);
   if (losers.length === 2) return "Empate: pagam os dois lados!";
   if (losers.length === 1) return "O lado mais pequeno paga.";
@@ -142,7 +145,7 @@ function HostControls(props: SidesProps): JSX.Element {
   const live = useLive();
   const take = (step: SidesStep): void => void live.send({ type: "sides", step, round: props.sides.round });
   const stop = (): void => {
-    if (confirm("Terminar o jogo?")) take("stop");
+    if (confirm("Terminar o jogo e mostrar como acabou?")) take("stop");
   };
   const isLast = (): boolean => props.sides.round + 1 === props.sides.total;
   return (

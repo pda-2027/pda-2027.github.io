@@ -110,7 +110,7 @@ export function submit(selector: string): void {
 const IDLE: TriviaState = { phase: "idle", position: 0, total: 15, question: null, answer: null, buzz: null, lockedTeams: [] };
 
 const NO_SIDES: SidesState = {
-  phase: "idle", round: 0, total: 0, question: "", left: "", right: "", remainingMs: 0, lengthMs: 15_000, votes: 0, mine: null, isIn: false, result: null,
+  phase: "idle", round: 0, total: 0, question: "", left: "", right: "", remainingMs: 0, lengthMs: 15_000, votes: 0, mine: null, isIn: false, result: null, past: [],
 };
 
 type LiveChanges = Partial<Omit<LiveState, "trivia" | "sides">> & { readonly trivia?: Partial<TriviaState>; readonly sides?: Partial<SidesState> };

@@ -34,7 +34,10 @@ export function TeamsPage(): JSX.Element {
       </div>
       <div id="scores">
         <Show when={live.state()?.host && teams() > 0}>
-          <button type="button" class="btn btn--line" id="scoreReset" onClick={resetScores}>Pôr os pontos a zero</button>
+          <div class="row">
+            <button type="button" class="btn" id="announce" onClick={() => live.send({ type: "stage", game: "winners" })}>Mostrar vencedores a todos</button>
+            <button type="button" class="btn btn--line" id="scoreReset" onClick={resetScores}>Pôr os pontos a zero</button>
+          </div>
         </Show>
       </div>
     </>

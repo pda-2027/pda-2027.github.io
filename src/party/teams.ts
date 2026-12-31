@@ -22,5 +22,26 @@ export function describeWinners(scores: readonly number[]): string {
   if (names.length === 0) return "Ninguém marcou pontos!";
   const points = Math.max(...scores);
   const total = points === 1 ? "1 ponto" : `${points} pontos`;
-  return names.length === 1 ? `${names[0]} em primeiro, com ${total}!` : `Empate em primeiro, com ${total}: ${names.join(" e ")}!`;
+  return names.length === 1 ? `${names[0]} em primeiro, com ${total}!` : `Empate em primeiro, com ${total}: ${joinNames(names)}!`;
+}
+
+/** The team behind all the others, or nothing when several share the last place. */
+export function findLast(scores: readonly number[]): number | null {
+  const worst = Math.min(...scores);
+  const last = scores.flatMap((points, index) => (points === worst ? [index + 1] : []));
+  return scores.length > 1 && last.length === 1 ? last[0] ?? null : null;
+}
+
+export function joinNames(names: readonly string[]): string {
+  const last = keepOnOneLine(names.at(-1) ?? "");
+  return names.length > 1 ? `${listNames(names.slice(0, -1))} e ${last}` : last;
+}
+
+export function listNames(names: readonly string[]): string {
+  return names.map(keepOnOneLine).join(", ");
+}
+
+/** «Beatriz M.» is one name, and its initial must not start a line. */
+function keepOnOneLine(name: string): string {
+  return name.replaceAll(" ", "\u00a0");
 }

@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createContext, createMemo, useContext, type Accessor } from "solid-js";
 import { createSaved } from "../storage.ts";
+import { TV_ADDRESS } from "../ui/navigation.ts";
 import { showToast } from "../ui/toast.ts";
 import type { PartyApi, Phone } from "./api.ts";
 import { codeOf, explain } from "./errors.ts";
@@ -112,11 +113,12 @@ export function createParty(api: PartyApi): Party {
   };
 }
 
-/** The invite link carries the code (…/#c=CODE). It leaves the address bar, but this phone remembers it. */
+/** The invite link carries the code (…/#c=CODE, or …/#tv&c=CODE). It leaves the address bar, but this phone remembers it. */
 function takeInvite(): string {
   const invite = /[#&]c=([^&]+)/.exec(location.hash)?.[1];
   if (!invite) return "";
-  history.replaceState(null, "", location.pathname + location.search);
+  const [place = ""] = location.hash.split("&");
+  history.replaceState(null, "", location.pathname + location.search + (place === TV_ADDRESS ? place : ""));
   try {
     return decodeURIComponent(invite);
   } catch {
