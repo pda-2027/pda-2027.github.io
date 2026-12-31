@@ -29,6 +29,7 @@
 
   --show: "Lilita One", "Figtree", sans-serif;
   --gutter: 1.25rem;
+  --column: 34rem; /* everything on a page starts and ends on the edges of this one column */
   --ease-out: cubic-bezier(.23, 1, .32, 1);
   color-scheme: dark;
 }
@@ -64,11 +65,12 @@ body::after {
 
 /* Frame of bulbs: one per screen, around what matters. */
 .bulbs, .team, .buzzer, .tile--trivia { position: relative; }
-.bulbs, .team.is-lit, .tile--trivia { border: 1rem solid var(--red-deep); border-radius: 1.75rem; background: var(--panel); box-shadow: 0 0 0 2px var(--gold), 0 1rem 2rem #10031f99; }
+.bulbs, .team.is-lit, .tile--trivia { border: 1rem solid var(--red-deep); border-radius: 1.75rem; background: var(--panel); box-shadow: 0 1rem 2rem #10031f99; }
 .bulbs::before, .team.is-lit::before, .buzzer::before, .tile--trivia::before {
   content: ""; position: absolute; inset: -.71875rem; pointer-events: none;
   border: .4375rem dotted var(--gold-light); border-radius: 1.4rem; filter: drop-shadow(0 0 3px #ffb02e);
 }
+.bulbs::before, .team.is-lit::before, .tile--trivia::before { outline: 2px solid var(--gold); outline-offset: calc(.28125rem - 2px); } /* the golden edge, inside the frame */
 
 /* Sign: the 7 is off behind the 6, and lights up at midnight */
 .sign { font: 400 clamp(6rem, 33vw, 11rem)/.9 var(--show); color: var(--gold); white-space: nowrap; }
@@ -171,7 +173,7 @@ button { user-select: none; }
 .btn--line { background: transparent; color: var(--text); border-color: #9a70c6; }
 .row { display: flex; flex-wrap: wrap; gap: .75rem; }
 /* Buttons fill their column, so their edges line up with everything above and below them. */
-.row, .steps, .stage-end, .role > .btn { width: 100%; max-width: 26rem; margin-inline: auto; }
+.row, .steps, .stage-end, .role > .btn { width: 100%; }
 .row > .btn, .steps > .btn { flex: 1 1 0; min-width: max-content; } /* equal widths side by side */
 
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
@@ -185,7 +187,7 @@ button.chip:active { background: var(--velvet-light); }
 .x { background: none; border: 0; color: var(--soft); font: inherit; font-size: 1.375rem; line-height: 1; min-width: 2.75rem; min-height: 2.75rem; margin-block: -.5rem; margin-right: -.75rem; cursor: pointer; }
 
 /* ---------- Structure ---------- */
-.app { max-width: 60rem; margin: 0 auto; padding: 0 var(--gutter) calc(6.5rem + env(safe-area-inset-bottom)); }
+.app { max-width: calc(var(--column) + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter) calc(6.5rem + env(safe-area-inset-bottom)); }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 4rem; }
 .who { display: flex; gap: .25rem; min-width: 0; margin-right: -.75rem; }
 .me { min-width: 0; min-height: 2.75rem; padding: .35rem .75rem; border: 0; border-radius: .75rem; background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -194,7 +196,8 @@ button.chip:active { background: var(--velvet-light); }
 
 .tabs {
   position: fixed; z-index: 5; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem;
-  padding: .5rem .75rem calc(.5rem + env(safe-area-inset-bottom)); background: var(--velvet-deep); border-top: 2px solid var(--gold);
+  padding: .5rem var(--gutter) calc(.5rem + env(safe-area-inset-bottom)); background: var(--velvet-deep); border-top: 2px solid var(--gold);
+  box-shadow: 0 6rem 0 var(--velvet-deep); /* Safari's floating address bar shows what is below the menu */
 }
 .tabs button { min-height: 3rem; border: 0; border-radius: .75rem; background: none; color: var(--soft); font: inherit; font-weight: 700; cursor: pointer; }
 .tabs button[aria-selected=true] { background: var(--gold); color: var(--ink); }
@@ -206,7 +209,7 @@ body:not(.is-host) .host-only { display: none; }
 .sky { height: clamp(9rem, 40vw, 16rem); cursor: pointer; touch-action: manipulation; }
 .sky canvas { display: block; width: 100%; height: 100%; }
 #countTitle { text-align: center; font-size: 1.625rem; margin: .5rem 0 1rem; }
-.count { display: flex; justify-content: center; gap: clamp(.375rem, 2vw, 1rem); max-width: 34rem; margin: 0 auto; padding: 1rem clamp(.5rem, 3vw, 1.5rem) .75rem; }
+.count { display: flex; justify-content: center; gap: clamp(.375rem, 2vw, 1rem); padding: 1rem clamp(.5rem, 3vw, 1.5rem) .75rem; }
 .count div { flex: 1; min-width: 0; text-align: center; }
 .count b {
   display: block; padding: .06em 0 .1em; border-radius: .75rem; font: 400 clamp(2.5rem, 14vw, 5rem)/1.1 var(--show); font-variant-numeric: tabular-nums; color: var(--gold-light);
@@ -231,10 +234,10 @@ body:not(.is-host) .host-only { display: none; }
 .plan { list-style: none; margin: 0; padding: 0; font-size: 1.125rem; }
 .plan li { display: flex; gap: 1rem; padding: .375rem 0; }
 .plan b { min-width: 3.5rem; font-variant-numeric: tabular-nums; color: var(--gold-light); }
-.empty { color: var(--soft); text-wrap: pretty; }
+.empty { color: var(--soft); text-wrap: balance; }
 
 /* ---------- Teams ---------- */
-.draw { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; max-width: 34rem; margin: 1.5rem auto 0; padding: 1.25rem; border-radius: 1.25rem; background: var(--panel); }
+.draw { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; padding: 1.25rem; border-radius: 1.25rem; background: var(--panel); }
 .draw .btn { flex: 1 1 100%; }
 .draw label { margin: 0; }
 .draw select { width: 5rem; }
@@ -262,7 +265,7 @@ section .lead { margin-inline: auto; text-wrap: balance; }
   text-shadow: 0 .035em #c07a1c, 0 .075em #7a3a10; /* sign letters, with some depth */
 }
 body:not([data-stage=lobby]) #lobbyPage, [data-stage=lobby] .back { display: none; }
-.lobby { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; max-width: 40rem; margin: 2rem auto 0; }
+.lobby { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 2rem; }
 .tile {
   display: grid; justify-items: center; align-content: end; gap: .875rem; min-height: 11.5rem; padding: 1.25rem .75rem 1.125rem;
   border: 2px solid var(--gold); border-radius: 1.25rem; color: var(--text); text-decoration: none; text-wrap: balance;
@@ -291,23 +294,23 @@ body:not([data-stage=lobby]) #lobbyPage, [data-stage=lobby] .back { display: non
 .game { display: grid; justify-items: center; min-width: 0; }
 .game > * { min-width: 0; max-width: 100%; }
 .game > p { color: var(--soft); margin: .875rem 0 1.75rem; max-width: 30rem; text-wrap: balance; }
-#game-words form { width: 100%; max-width: 26rem; margin-top: 2.75rem; }
+#game-words form { width: 100%; margin-top: 2.75rem; }
 #game-words form label { display: block; font-size: 1.125rem; font-weight: 700; margin-bottom: .75rem; }
 .ask { display: flex; gap: .5rem; }
 .ask input { min-width: 0; flex: 1; }
-.ideas { list-style: none; width: 100%; max-width: 26rem; margin: 1rem 0 0; padding: 0; text-align: left; }
+.ideas { list-style: none; width: 100%; margin: 1rem 0 0; padding: 0; text-align: left; }
 .ideas li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .625rem 0; overflow-wrap: anywhere; }
 .ideas small { color: var(--soft); font-size: .9375rem; display: block; }
 
 #triviaPlay, #sidesPlay, #missionPlay, #mafiaPlay { display: grid; justify-items: center; width: 100%; }
-.role { display: grid; gap: 1rem; justify-items: center; width: 100%; max-width: 38rem; }
+.role { display: grid; gap: 1rem; justify-items: center; width: 100%; }
 .role > p { max-width: 26rem; text-wrap: balance; }
 .role small { color: var(--soft); font-size: 1rem; font-weight: 700; }
 .wait { max-width: 24rem; font-weight: 700; text-wrap: balance; }
 .row, .game .chips, .deal { justify-content: center; }
 
 /* The host's desk is off stage, on its own panel. */
-.narrator { display: grid; gap: .875rem; justify-items: center; width: 100%; max-width: 34rem; margin-top: 2.5rem; padding: 1.5rem 1.25rem; border-radius: 1.25rem; background: var(--panel); }
+.narrator { display: grid; gap: .875rem; justify-items: center; width: 100%; margin-top: 2.5rem; padding: 1.5rem 1.25rem; border-radius: 1.25rem; background: var(--panel); }
 .narrator > .btn { width: 100%; }
 .narrator p { color: var(--soft); text-wrap: balance; }
 .narrator .chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; margin-top: 0; }
@@ -365,7 +368,7 @@ body:not([data-stage=lobby]) #lobbyPage, [data-stage=lobby] .back { display: non
 .stage-end { margin-top: 1.5rem; }
 
 /* Points: a line of plates that is there in every game */
-.strip { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: .5rem; max-width: 40rem; margin: 0 auto 1.5rem; padding: 0; list-style: none; }
+.strip { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: .5rem; margin: 0 0 1.5rem; padding: 0; list-style: none; }
 .strip li { display: grid; grid-template-rows: 1fr auto; align-items: center; gap: .25rem; padding: .375rem; border: 1.5px solid var(--line); border-radius: .75rem; background: var(--panel); font-size: .8125rem; font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; }
 .strip b { border-radius: .4375rem; background: var(--c); color: var(--ink); font: 400 1.25rem/1.4 var(--show); font-variant-numeric: tabular-nums; }
 #gamesPage:has(.strip li:nth-child(4)) { --second-row: 3.75rem; }
@@ -374,14 +377,14 @@ body:not([data-stage=lobby]) #lobbyPage, [data-stage=lobby] .back { display: non
 #lobbyPage .strip + .lobby { margin-top: 1.5rem; }
 
 /* Endings: the prizes of a game, and the winners of the night */
-.awards { display: grid; gap: .75rem; width: 100%; max-width: 26rem; }
+.awards { display: grid; gap: .75rem; width: 100%; }
 .award { display: grid; gap: .125rem; padding: .875rem 1rem; border: 2px solid var(--gold); border-radius: 1rem; background: var(--panel); text-wrap: balance; }
 .award b { font: 400 1.625rem/1.15 var(--show); color: var(--gold-light); overflow-wrap: anywhere; }
-.champions { display: grid; gap: 1rem; width: 100%; max-width: 26rem; }
+.champions { display: grid; gap: 1rem; width: 100%; }
 .champion { padding: 1.75rem 1rem; container-type: inline-size; }
 .champion b { display: block; font: 400 clamp(2.5rem, 12vw, 3.75rem)/1 var(--show); color: var(--c); text-wrap: balance; }
 .champion p { margin-top: .75rem; font-weight: 700; text-wrap: balance; }
-.board-sound { max-width: 40rem; margin: 1rem auto 0; }
+.board-sound { margin-top: 1rem; }
 .board-sound .chip { justify-content: center; width: 100%; }
 a.btn { display: inline-grid; place-items: center; text-decoration: none; }
 
@@ -425,7 +428,6 @@ a.btn { display: inline-grid; place-items: center; text-decoration: none; }
 }
 
 /* Missions: the letter only leaves the envelope when you open it */
-#game-missions .role { max-width: 26rem; }
 .envelope { width: min(100%, 23rem); aspect-ratio: 32 / 19; margin-bottom: .75rem; background: url("stage/envelope.svg") center / contain no-repeat; filter: drop-shadow(0 1rem 1.25rem #0006); }
 .letter { position: relative; width: 100%; padding: 0 1rem 1.25rem; }
 .letter > div { padding: 1.75rem 1.25rem 5.5rem; border-radius: .375rem .375rem 0 0; background: var(--text); color: var(--ink); }
@@ -489,7 +491,7 @@ a.btn { display: inline-grid; place-items: center; text-decoration: none; }
 .is-tv .toast { bottom: 5rem; font-size: 1.25rem; }
 
 /* ---------- Wall: the presenter's cards ---------- */
-.compose { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; justify-items: center; max-width: 34rem; margin: 2rem auto 3.5rem; padding: 1.25rem; }
+.compose { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; justify-items: center; margin: 2rem 0 3.5rem; padding: 1.25rem; }
 .compose textarea { min-height: 7rem; border: 0; border-radius: .75rem; background: var(--text); color: var(--ink); font: 400 1.5rem/1.25 var(--show); text-align: center; }
 .compose ::placeholder { color: #80607a; }
 .compose .btn { width: 100%; }
@@ -498,7 +500,7 @@ a.btn { display: inline-grid; place-items: center; text-decoration: none; }
 .switch span { display: block; min-height: 2.75rem; padding: .55rem 1.1rem; border: 1.5px solid #9a70c6; border-radius: .75rem; font-weight: 700; cursor: pointer; }
 .switch input:checked + span { background: var(--gold-light); border-color: var(--gold-light); color: var(--ink); }
 .switch input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 3px; }
-.wall { columns: 17rem; column-gap: 1.25rem; }
+.wall { columns: 15rem; column-gap: 1.25rem; }
 .wall .empty { column-span: all; }
 .note { position: relative; break-inside: avoid; margin-bottom: 1.25rem; padding: 1.75rem 1.25rem 1.25rem; border-radius: 1rem; background: var(--text); color: var(--ink); box-shadow: inset 0 0 0 .375rem var(--text), inset 0 0 0 .5rem #d99a2b; }
 .note p { font: 400 1.5rem/1.2 var(--show); overflow-wrap: anywhere; white-space: pre-line; text-wrap: balance; }
@@ -520,9 +522,8 @@ dialog .field:first-of-type { margin-top: 1.25rem; }
   body::after { background-size: 25% 100%; }
   .app { padding-bottom: 3rem; }
   .top { height: 4rem; margin-bottom: 3.75rem; }
-  .tabs { position: sticky; inset: .75rem auto auto; border: 0; border-radius: 1.125rem; padding: .375rem; max-width: 34rem; margin-inline: auto; }
+  .tabs { position: sticky; inset: .75rem auto auto; border: 0; box-shadow: none; border-radius: 1.125rem; padding: .375rem; }
   section, #partyPage { padding-top: 2.5rem; }
-  .info:not(.to-tv) { grid-template-columns: 1fr 1fr; }
   .toast { bottom: 2rem; }
 }
 @media (hover: hover) and (pointer: fine) {
